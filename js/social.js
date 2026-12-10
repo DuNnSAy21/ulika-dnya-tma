@@ -1,123 +1,9 @@
 // js/social.js
-// Сбалансированная таблица лидеров (Общий рейтинг + Дело дня), рефералы, дуэли и подписка на уведомления.
-// Автоматически синхронизируется с бэкендом (/api/*), а в автономном режиме использует локальный движок соперников.
+// Честная таблица лидеров (ТОЛЬКО реальные игроки с сервера, без фейковых ботов-заглушек!),
+// верификация рефералов, синхронизация профиля, бонус-ссылки за 10 дней и подписка на уведомления.
 
 import { tma } from './tma.js';
-import { getRankInfo, computeCaseRating } from './state.js';
-
-// Базовый ростер соперников для оффлайн/демо-режима (демонстрирует баланс: ветераны с 1-го дня vs быстрые сыщики)
-function buildFallbackRoster(todayCase) {
-  const days = Math.max(1, todayCase);
-  const rivals = [
-    {
-      userId: 'bot_1',
-      name: 'Комиссар Волков',
-      frame: 'gold_syndicate',
-      streak: days,
-      daysPlayed: days,
-      avgTimeSec: 118,
-      todayTimeSec: 109,
-      mistakes: 0,
-      difficulty: 'standard',
-      xp: 1450 + days * 120,
-      tag: 'С 1-го дня',
-    },
-    {
-      userId: 'bot_2',
-      name: 'Анна Соколова',
-      frame: 'emerald_seal',
-      streak: Math.max(1, days - 1),
-      daysPlayed: Math.max(1, days - 1),
-      avgTimeSec: 54,
-      todayTimeSec: 49,
-      mistakes: 0,
-      difficulty: 'hard',
-      xp: 980 + days * 140,
-      tag: 'Спидраннер',
-    },
-    {
-      userId: 'bot_3',
-      name: 'Агент Морган',
-      frame: 'crimson_wax',
-      streak: days,
-      daysPlayed: days,
-      avgTimeSec: 145,
-      todayTimeSec: 138,
-      mistakes: 1,
-      difficulty: 'standard',
-      xp: 1120 + days * 105,
-      tag: 'С 1-го дня',
-    },
-    {
-      userId: 'bot_4',
-      name: 'Максим К.',
-      frame: 'silver_cipher',
-      streak: Math.max(1, Math.min(days, 3)),
-      daysPlayed: Math.max(1, Math.min(days, 3)),
-      avgTimeSec: 46,
-      todayTimeSec: 44,
-      mistakes: 0,
-      difficulty: 'standard',
-      xp: 620 + days * 95,
-      tag: 'Быстрый ум',
-    },
-    {
-      userId: 'bot_5',
-      name: 'Елена В.',
-      frame: 'brass',
-      streak: Math.max(1, Math.min(days, 4)),
-      daysPlayed: Math.max(1, Math.min(days, 4)),
-      avgTimeSec: 88,
-      todayTimeSec: 82,
-      mistakes: 0,
-      difficulty: 'standard',
-      xp: 480 + days * 80,
-      tag: 'Точный след',
-    },
-    {
-      userId: 'bot_6',
-      name: 'Детектив Рэй',
-      frame: 'agency_chief',
-      streak: Math.max(1, days - 2),
-      daysPlayed: Math.max(1, days - 2),
-      avgTimeSec: 76,
-      todayTimeSec: 71,
-      mistakes: 0,
-      difficulty: 'standard',
-      xp: 790 + days * 90,
-      tag: 'Ветеран',
-    },
-  ];
-
-  return rivals.map((r) => {
-    const perCase = computeCaseRating({
-      timeSec: r.avgTimeSec,
-      mistakes: r.mistakes,
-      adHintsUsed: 0,
-      streak: r.streak,
-      difficulty: r.difficulty,
-    });
-    const todayRating = computeCaseRating({
-      timeSec: r.todayTimeSec,
-      mistakes: r.mistakes,
-      adHintsUsed: 0,
-      streak: r.streak,
-      difficulty: r.difficulty,
-    });
-    return {
-      userId: r.userId,
-      name: r.name,
-      frame: r.frame,
-      rankTitle: getRankInfo(r.xp).current.title,
-      streak: r.streak,
-      rating: perCase * r.daysPlayed,
-      todayRating,
-      todayTimeSec: r.todayTimeSec,
-      todayMistakes: r.mistakes,
-      tag: r.tag,
-    };
-  });
-}
+import { getRankInfo } from './state.js';
 
 class SocialService {
   constructor() {
@@ -125,7 +11,41 @@ class SocialService {
   }
 
   /**
-   * Отправляет результат дела на сервер (если бэкенд поднят)
+   * Синхронизация профиля игрока с сервером:
+   * - обновляет время последнего визита (для напоминаний если долго не заходил);
+   * - подтягивает реальное число подтверждённых рефералов и накопившиеся награды;
+   * - проверяет наличие активной бонус-ссылки (за 10+ пройденных дней).
+   */
+  async syncProfile(state) {
+    const user = tma.getUser();
+    try {
+      const resp = await fetch(`${tma.apiBase}/api/profile/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData: tma.getInitData(),
+          userId: user.id,
+          name: user.firstName,
+          username: user.username,
+          frame: state.profile.profileFrame,
+          xp: state.profile.xp,
+          rating: state.profile.rating,
+          streak: state.profile.streak,
+          daysSolved: Object.keys(state.profile.solvedCases || {}).length,
+        }),
+      });
+      if (resp.ok) {
+        this.backendOnline = true;
+        return await resp.json();
+      }
+    } catch {
+      this.backendOnline = false;
+    }
+    return null;
+  }
+
+  /**
+   * Отправляет результат дела на сервер для таблицы лидеров
    */
   async submitScore(state) {
     const user = tma.getUser();
@@ -145,6 +65,7 @@ class SocialService {
       rating: state.profile.rating,
       xp: state.profile.xp,
       frame: state.profile.profileFrame,
+      daysSolved: Object.keys(state.profile.solvedCases || {}).length,
       todayTimeSec: solvedToday ? solvedToday.timeSec : null,
       todayRating: solvedToday ? solvedToday.rating : 0,
     };
@@ -166,7 +87,8 @@ class SocialService {
   }
 
   /**
-   * Загружает таблицу лидеров: tab = 'alltime' | 'daily'
+   * Загружает реальную таблицу лидеров с сервера (tab = 'alltime' | 'daily').
+   * Никаких вымышленных ботов!
    */
   async fetchLeaderboard(state, tab = 'alltime') {
     const user = tma.getUser();
@@ -177,17 +99,19 @@ class SocialService {
       );
       if (resp.ok) {
         const data = await resp.json();
-        if (Array.isArray(data.entries) && data.entries.length > 0) {
-          this.backendOnline = true;
-          return { entries: data.entries, source: 'server', selfId: user.id };
-        }
+        this.backendOnline = true;
+        const entries = (Array.isArray(data.entries) ? data.entries : []).map((e) => ({
+          ...e,
+          rankTitle: e.rankTitle || getRankInfo(e.xp || 0).current.title,
+          isSelf: String(e.userId) === String(user.id),
+        }));
+        return { entries, source: 'server', selfId: user.id };
       }
     } catch {
       this.backendOnline = false;
     }
 
-    // Локальный fallback с реальным местом игрока
-    const roster = buildFallbackRoster(state.todayCase);
+    // Если сервер временно недоступен — показываем только честный локальный результат самого игрока (если он есть)
     const todaySolved = state.profile.solvedCases[state.todayCase];
     const selfEntry = {
       userId: user.id,
@@ -202,22 +126,17 @@ class SocialService {
       isSelf: true,
     };
 
-    const combined = [...roster, selfEntry];
     if (tab === 'daily') {
-      const filtered = combined.filter((e) => e.todayTimeSec !== null && e.todayTimeSec !== undefined);
-      filtered.sort((a, b) => {
-        if (b.todayRating !== a.todayRating) return b.todayRating - a.todayRating;
-        return a.todayTimeSec - b.todayTimeSec;
-      });
-      return { entries: filtered, source: 'local', selfId: user.id };
+      const entries = selfEntry.todayTimeSec !== null ? [selfEntry] : [];
+      return { entries, source: 'offline', selfId: user.id };
     }
 
-    combined.sort((a, b) => b.rating - a.rating);
-    return { entries: combined, source: 'local', selfId: user.id };
+    const entries = selfEntry.rating > 0 ? [selfEntry] : [];
+    return { entries, source: 'offline', selfId: user.id };
   }
 
   /**
-   * Регистрация реферала на сервере (и локальная выдача стартового бонуса новичку)
+   * Регистрация и серверная верификация реферала
    */
   async registerReferral(referrerId) {
     const user = tma.getUser();
@@ -232,15 +151,63 @@ class SocialService {
           referrerId,
         }),
       });
+      if (resp.ok) {
+        this.backendOnline = true;
+        return await resp.json();
+      }
+    } catch {
+      this.backendOnline = false;
+    }
+    return { ok: false, verified: false, reason: 'offline' };
+  }
+
+  /**
+   * Запрос розыгрыша ограниченной бонус-ссылки после 10+ пройденных дней
+   */
+  async rollBonusLink(state) {
+    const user = tma.getUser();
+    const daysSolved = Object.keys(state.profile.solvedCases || {}).length;
+    try {
+      const resp = await fetch(`${tma.apiBase}/api/bonus/roll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData: tma.getInitData(),
+          userId: user.id,
+          daysSolved,
+        }),
+      });
       if (resp.ok) return await resp.json();
     } catch {
       // noop
     }
-    return { ok: true, local: true };
+    return { ok: false, granted: false };
   }
 
   /**
-   * Подписка/отписка от ежедневного пуш-уведомления о новом деле в боте
+   * Активация ограниченной бонус-ссылки на мини-игру с увеличенной наградой
+   */
+  async claimBonusLink(token) {
+    const user = tma.getUser();
+    try {
+      const resp = await fetch(`${tma.apiBase}/api/bonus/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData: tma.getInitData(),
+          userId: user.id,
+          token,
+        }),
+      });
+      if (resp.ok) return await resp.json();
+    } catch {
+      // noop
+    }
+    return { ok: false, error: 'Сервер недоступен для проверки бонус-ссылки' };
+  }
+
+  /**
+   * Подписка/отписка от уведомлений в Telegram-боте
    */
   async setNotifications(enabled) {
     const user = tma.getUser();

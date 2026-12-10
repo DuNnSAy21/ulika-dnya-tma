@@ -1,17 +1,7 @@
 {
-  "players": {
-    "639150": {
-      "userId": "639150",
-      "name": "Вы (Детектив)",
-      "rating": 0,
-      "xp": 0,
-      "notificationsEnabled": true,
-      "username": "local_detective",
-      "frame": "crimson_wax",
-      "streak": 0,
-      "todayRating": 0
-    }
-  },
-  "lastBroadcastCase": 8,
-  "payments": []
+  "players": {},
+  "lastBroadcastCase": 1,
+  "lastSoonAlertCase": 0,
+  "payments": [],
+  "bonusLinks": {}
 }

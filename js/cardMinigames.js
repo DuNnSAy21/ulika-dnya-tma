@@ -23,58 +23,65 @@ export const ALL_MINIGAME_TYPES = [
   'film',
   'uv_diary',
   'cigarette_case',
+  'wiretap_cipher',
+  'chemical_lab',
+  'lockpick_tumbler',
 ];
 
 export function shouldTriggerCardMinigame(card, state) {
   if (!card || card.minigameDone) return false;
   if (!state || state.status !== 'playing') return false;
-  if (state.revealed.size <= 1) return false;
-  if ((state.cardMinigamesTriggered || 0) >= MAX_MINIGAMES_PER_CASE) return false;
-  const chance = state.mode === 'night' ? 0.12 : 0.08;
-  return Math.random() < chance;
+  // Экспертиза запускается строго из помеченных карточек дела (п. 15)!
+  return Boolean(card.hasForensic);
 }
 
 export function pickCardMinigameType(card) {
   const id = (card?.id || '').toLowerCase();
   const kind = card?.kind || 'item';
 
-  if (['filmreel', 'camera', 'lantern', 'mirror', 'spyglass'].includes(id)) {
-    return Math.random() < 0.55 ? 'film' : 'crime_scene';
+  if (['filmreel', 'camera', 'lantern', 'mirror', 'spyglass', 'lighthouse'].includes(id)) {
+    return Math.random() < 0.5 ? 'film' : 'crime_scene';
   }
-  if (['diary', 'letter', 'scroll', 'ticket', 'pen', 'waxstamp'].includes(id)) {
+  if (['diary', 'letter', 'scroll', 'ticket', 'pen', 'waxstamp', 'blueprint'].includes(id)) {
     const p = ['uv_diary', 'forgery', 'torn_puzzle'];
     return p[Math.floor(Math.random() * p.length)];
   }
-  if (['phone', 'watch', 'compass', 'sextant', 'hourglass'].includes(id)) {
-    return Math.random() < 0.6 ? 'radio_tap' : 'anagram';
+  if (['phone', 'watch', 'compass', 'sextant', 'hourglass', 'telegram', 'cryptographer'].includes(id)) {
+    return Math.random() < 0.55 ? 'wiretap_cipher' : 'radio_tap';
   }
-  if (['typewriter', 'key', 'padlock', 'safe', 'scales'].includes(id)) {
-    return Math.random() < 0.55 ? 'anagram' : 'forgery';
+  if (['key', 'padlock', 'safe', 'vault', 'briefcase', 'clockmaker'].includes(id)) {
+    return Math.random() < 0.65 ? 'lockpick_tumbler' : 'anagram';
   }
-  if (['cigarbox', 'pipe', 'teacup', 'decanter', 'perfume', 'flask', 'poison'].includes(id)) {
-    return Math.random() < 0.65 ? 'cigarette_case' : 'fingerprint';
+  if (['poison', 'perfume', 'flask', 'teacup', 'decanter', 'apothecary', 'doctor', 'scales'].includes(id)) {
+    return Math.random() < 0.65 ? 'chemical_lab' : 'fingerprint';
   }
-  if (['revolver', 'handcuffs', 'ring', 'locket', 'loupe'].includes(id)) {
-    return Math.random() < 0.6 ? 'fingerprint' : 'crime_scene';
+  if (['cigarbox', 'pipe', 'salon'].includes(id)) {
+    return 'cigarette_case';
+  }
+  if (['revolver', 'handcuffs', 'ring', 'locket', 'loupe', 'glove'].includes(id)) {
+    return Math.random() < 0.55 ? 'fingerprint' : 'crime_scene';
   }
   if (kind === 'suspect') {
-    const suspPool = ['whodunit', 'fingerprint', 'forgery', 'crime_scene', 'radio_tap'];
+    const suspPool = ['whodunit', 'fingerprint', 'forgery', 'crime_scene', 'wiretap_cipher', 'lockpick_tumbler'];
     return suspPool[Math.floor(Math.random() * suspPool.length)];
   }
   return ALL_MINIGAME_TYPES[Math.floor(Math.random() * ALL_MINIGAME_TYPES.length)];
 }
 
 const META_BY_TYPE = {
-  crime_scene: { kicker: 'ФОТОЭКСПЕРТИЗА КАДРА', title: 'НАЙДИ УЛИКИ В КАДРЕ', seal: 'КАДР', time: 26 },
+  crime_scene: { kicker: 'ФОТОЭКСПЕРТИЗА КАДРА', title: 'НАЙДИ УЛИКИ В КАДРЕ', seal: 'КАДР', time: 28 },
   whodunit: { kicker: 'ОПЕРАТИВНЫЙ ДОПРОС', title: 'ВЫЧИСЛИ ПРЕСТУПНИКА', seal: 'ДЕЛО', time: 28 },
   torn_puzzle: { kicker: 'РЕСТАВРАЦИЯ ДОСЬЕ', title: 'СОБЕРИ РАЗОРВАННУЮ УЛИКУ', seal: 'АРХИВ', time: 28 },
   anagram: { kicker: 'КРИПТОГРАФИЯ СИНДИКАТА', title: 'ШИФР-АНАГРАММА', seal: 'ШИФР', time: 26 },
   fingerprint: { kicker: 'ДАКТИЛОСКОПИЯ', title: 'СВЕРКА ОТПЕЧАТКА', seal: 'СЛЕД', time: 26 },
   radio_tap: { kicker: 'РАДИОПЕРЕХВАТ', title: 'НАСТРОЙКА ВОЛНЫ', seal: 'ЭФИР', time: 24 },
   forgery: { kicker: 'ГРАФОЛОГИЯ И БАНК', title: 'НАЙДИ ФАЛЬШИВКУ', seal: 'ПОДЛОГ', time: 24 },
-  film: { kicker: 'ФОТОЛАБОРАТОРИЯ', title: 'ПРОСВЕТКА 35ММ ПЛЁНКИ', seal: 'ПЛЁНКА', time: 20 },
-  uv_diary: { kicker: 'УФ-КРИМИНАЛИСТИКА', title: 'ДНЕВНИК ПОД УЛЬТРАФИОЛЕТОМ', seal: 'УФ-КОД', time: 24 },
+  film: { kicker: 'ФОТОЛАБОРАТОРИЯ', title: 'ПРОСВЕТКА 35ММ ПЛЁНКИ', seal: 'ПЛЁНКА', time: 24 },
+  uv_diary: { kicker: 'УФ-КРИМИНАЛИСТИКА', title: 'ДНЕВНИК ПОД УЛЬТРАФИОЛЕТОМ', seal: 'УФ-КОД', time: 26 },
   cigarette_case: { kicker: 'ОСМОТР ВЕЩДОКА', title: 'ПОРТСИГАР СИНДИКАТА', seal: 'ВЕЩДОК', time: 24 },
+  wiretap_cipher: { kicker: 'ТЕЛЕГРАФНЫЙ ПЕРЕХВАТ', title: 'ЛЕНТА АЗБУКИ МОРЗЕ', seal: 'МОРЗЕ', time: 28 },
+  chemical_lab: { kicker: 'ТОКСИКОЛОГИЯ', title: 'ХИМИЧЕСКИЙ АНАЛИЗ', seal: 'ЛАБ', time: 28 },
+  lockpick_tumbler: { kicker: 'МЕХАНИКА ЗАМКА', title: 'ВЗЛОМ ЦИЛИНДРА (3 ШТИФТА)', seal: 'ЗАМОК', time: 26 },
 };
 
 export function launchCardMinigame({
@@ -302,9 +309,71 @@ export function launchCardMinigame({
     _mountFilmMinigame(bodyEl, { isEvidence, audio, haptic, finishWin });
   } else if (type === 'uv_diary') {
     _mountUvDiaryMinigame(bodyEl, { isEvidence, audio, haptic, finishWin, finishLose });
+  } else if (type === 'wiretap_cipher') {
+    _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime });
+  } else if (type === 'chemical_lab') {
+    _mountChemicalLabMinigame(bodyEl, { audio, haptic, finishWin, finishLose });
+  } else if (type === 'lockpick_tumbler') {
+    _mountLockpickTumblerMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime });
   } else {
     _mountCigaretteCaseMinigame(bodyEl, { audio, haptic, finishWin });
   }
+}
+
+/**
+ * Настоящая оптическая лупа / УФ-лампа (п. 14):
+ * - Без лупы скрытый слой полностью невидим (clip-path: circle(0px)).
+ * - На телефоне (touch) центр лупы смещён ВЫШЕ пальца на 68px, чтобы палец не закрывал обзор.
+ * - На ПК (mouse) центр лупы точно следует за курсором.
+ */
+function _bindOpticSpotlight(stageEl, revealLayerEl, ringEl, vignetteEl, { radius = 56, mode = 'loupe' } = {}) {
+  const ringHalf = radius;
+  if (revealLayerEl) {
+    revealLayerEl.style.clipPath = 'circle(0px at 50% 50%)';
+  }
+
+  const updateAt = (e) => {
+    const r = stageEl.getBoundingClientRect();
+    const isTouch = e.pointerType === 'touch';
+    const offsetY = isTouch ? -68 : 0;
+    const px = Math.max(0, Math.min(r.width, e.clientX - r.left));
+    const py = Math.max(0, Math.min(r.height, e.clientY - r.top + offsetY));
+
+    if (revealLayerEl) {
+      revealLayerEl.style.clipPath = `circle(${radius}px at ${px.toFixed(1)}px ${py.toFixed(1)}px)`;
+    }
+    if (ringEl) {
+      ringEl.style.opacity = '1';
+      ringEl.style.width = `${radius * 2}px`;
+      ringEl.style.height = `${radius * 2}px`;
+      ringEl.style.transform = `translate3d(${(px - ringHalf).toFixed(1)}px, ${(py - ringHalf).toFixed(1)}px, 0)`;
+    }
+    if (vignetteEl) {
+      if (mode === 'uv') {
+        vignetteEl.style.background = `radial-gradient(circle ${radius + 6}px at ${px.toFixed(1)}px ${py.toFixed(1)}px, rgba(138, 92, 255, 0.14) 0%, rgba(16, 10, 30, 0.88) 78%, rgba(8, 6, 14, 0.98) 100%)`;
+      } else if (mode === 'film') {
+        vignetteEl.style.background = `radial-gradient(circle ${radius + 6}px at ${px.toFixed(1)}px ${py.toFixed(1)}px, rgba(255, 224, 150, 0.08) 0%, rgba(12, 7, 7, 0.92) 78%, rgba(6, 4, 6, 0.99) 100%)`;
+      } else {
+        vignetteEl.style.background = `radial-gradient(circle ${radius + 4}px at ${px.toFixed(1)}px ${py.toFixed(1)}px, rgba(255, 236, 190, 0.06) 0%, rgba(10, 7, 5, 0.92) 76%, rgba(6, 4, 3, 0.99) 100%)`;
+      }
+    }
+  };
+
+  stageEl.addEventListener('pointerdown', (e) => {
+    updateAt(e);
+  });
+  stageEl.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' || e.buttons > 0 || e.pointerType === 'touch') {
+      updateAt(e);
+    }
+  });
+  stageEl.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') {
+      if (revealLayerEl) revealLayerEl.style.clipPath = 'circle(0px at 50% 50%)';
+      if (ringEl) ringEl.style.opacity = '0';
+      if (vignetteEl) vignetteEl.style.background = 'rgba(6, 4, 3, 0.98)';
+    }
+  });
 }
 
 /* ==================== 1. НАЙДИ УЛИКИ В КАДРЕ (HIDDEN OBJECT + ЛАТУННАЯ ЛУПА) ==================== */
@@ -360,7 +429,7 @@ function _mountCrimeSceneMinigame(bodyEl, { audio, haptic, finishWin, penalizeTi
   }));
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Води лупой по кадру и нажми на <strong>3 нужные улики</strong> (промах: −3 сек):</p>
+    <p class="cmg-desc">Без лупы кадр скрыт во тьме! Води лупой по фото и нажми на <strong>3 нужные улики</strong> (промах: −3 сек):</p>
     <div class="cmg-scene-checklist">
       ${targets.map((t) => `
         <span class="cmg-scene-chip" data-tid="${t.id}">
@@ -369,40 +438,29 @@ function _mountCrimeSceneMinigame(bodyEl, { audio, haptic, finishWin, penalizeTi
         </span>
       `).join('')}
     </div>
-    <div class="cmg-scene-frame" id="cmg-scene-frame" style="--scene-bg:url('${backdrop.bg}');--scene-tint:${backdrop.tint}">
+    <div class="cmg-scene-frame is-darkroom" id="cmg-scene-frame" style="--scene-bg:url('${backdrop.bg}');--scene-tint:${backdrop.tint}">
       <div class="cmg-scene-blinds" aria-hidden="true"></div>
       <div class="cmg-scene-grain" aria-hidden="true"></div>
-      <div class="cmg-scene-crosshair" aria-hidden="true"><span>${backdrop.name} · 1928</span><span>КАДР #${10 + Math.floor(Math.random() * 89)}</span></div>
-      ${placed.map((p) => `
-        <button type="button" class="cmg-scene-obj" data-id="${p.id}" data-target="${p.isTarget}"
-          style="left:${p.x}%;top:${p.y}%;--obj-rot:${p.rot}deg;--obj-scale:${p.scale}">
-          ${getCharacterIcon(p.id, p.name)}
-        </button>
-      `).join('')}
-      <div class="cmg-scene-vignette" id="cmg-scene-vignette" aria-hidden="true"></div>
+      <div class="cmg-scene-crosshair" aria-hidden="true"><span>${backdrop.name} · 1928</span><span>ВОДИ ЛУПОЙ</span></div>
+      <div class="cmg-optic-reveal-layer" id="cmg-scene-reveal">
+        ${placed.map((p) => `
+          <button type="button" class="cmg-scene-obj" data-id="${p.id}" data-target="${p.isTarget}"
+            style="left:${p.x}%;top:${p.y}%;--obj-rot:${p.rot}deg;--obj-scale:${p.scale}">
+            ${getCharacterIcon(p.id, p.name)}
+          </button>
+        `).join('')}
+      </div>
+      <div class="cmg-scene-vignette is-total-dark" id="cmg-scene-vignette" aria-hidden="true"></div>
       <div class="cmg-loupe-ring" id="cmg-loupe-ring" aria-hidden="true"></div>
     </div>
   `;
 
   const frame = bodyEl.querySelector('#cmg-scene-frame');
+  const revealLayer = bodyEl.querySelector('#cmg-scene-reveal');
   const vignette = bodyEl.querySelector('#cmg-scene-vignette');
   const loupeRing = bodyEl.querySelector('#cmg-loupe-ring');
 
-  const moveLoupe = (clientX, clientY) => {
-    const r = frame.getBoundingClientRect();
-    const px = Math.max(0, Math.min(r.width, clientX - r.left));
-    const py = Math.max(0, Math.min(r.height, clientY - r.top));
-    const x = (px / r.width) * 100;
-    const y = (py / r.height) * 100;
-    vignette.style.background = `radial-gradient(circle 66px at ${x}% ${y}%, transparent 0%, rgba(16, 11, 7, 0.28) 52%, rgba(8, 5, 3, 0.74) 100%)`;
-    if (loupeRing) {
-      loupeRing.style.opacity = '1';
-      loupeRing.style.transform = `translate3d(${px - 42}px, ${py - 42}px, 0)`;
-    }
-  };
-
-  frame.addEventListener('pointermove', (e) => moveLoupe(e.clientX, e.clientY));
-  frame.addEventListener('pointerdown', (e) => moveLoupe(e.clientX, e.clientY));
+  _bindOpticSpotlight(frame, revealLayer, loupeRing, vignette, { radius: 54, mode: 'loupe' });
 
   bodyEl.querySelectorAll('.cmg-scene-obj').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -697,10 +755,11 @@ function _mountTornPuzzleMinigame(bodyEl, { audio, haptic, finishWin }) {
         tile.style.transform = '';
 
         if (wasMoved) {
-          const under = document.elementsFromPoint(e.clientX, e.clientY)
-            .find((el) => el.classList?.contains('cmg-puzzle-tile') && el !== tile);
-          if (under) {
-            swapSlots(slotIdx, Number(under.dataset.slot));
+          const hit = document.elementsFromPoint(e.clientX, e.clientY)
+            .map((el) => el.closest?.('.cmg-puzzle-tile'))
+            .find((t) => t && t !== tile);
+          if (hit) {
+            swapSlots(slotIdx, Number(hit.dataset.slot));
           }
           return;
         }
@@ -895,18 +954,21 @@ function _mountFilmMinigame(bodyEl, { isEvidence, audio, haptic, finishWin }) {
   ];
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Води лучом проявочной лампы по кадрам 35мм плёнки и зафиксируй <strong>3 скрытые метки</strong> (нажми на каждую).</p>
+    <p class="cmg-desc">Води лучом проявочной лампы по тёмной 35мм плёнке и зафиксируй <strong>3 скрытые метки</strong> (без лампы метки не видны!):</p>
     <div class="cmg-film-stage" id="cmg-film-stage">
       <div class="cmg-film-sprockets top" aria-hidden="true"></div>
       <div class="cmg-film-frames" aria-hidden="true">
         <span>FRAME 14A</span><span>FRAME 15A</span><span>FRAME 16A</span>
       </div>
-      ${spots.map((s, i) => `
-        <button type="button" class="cmg-film-target" data-idx="${i}" style="left:${s.x}%;top:${s.y}%" aria-label="Метка ${i + 1}">
-          <span class="cmg-film-mark">${isEvidence ? '×' : '○'}</span>
-        </button>
-      `).join('')}
-      <div class="cmg-film-mask" id="cmg-film-mask"></div>
+      <div class="cmg-optic-reveal-layer" id="cmg-film-reveal">
+        ${spots.map((s, i) => `
+          <button type="button" class="cmg-film-target" data-idx="${i}" style="left:${s.x}%;top:${s.y}%" aria-label="Метка ${i + 1}">
+            <span class="cmg-film-mark">${isEvidence ? '×' : '○'}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="cmg-film-mask is-total-dark" id="cmg-film-mask"></div>
+      <div class="cmg-loupe-ring is-film-lamp" id="cmg-film-ring" aria-hidden="true"></div>
       <div class="cmg-film-sprockets bottom" aria-hidden="true"></div>
     </div>
     <div class="cmg-progress-pills">
@@ -917,19 +979,13 @@ function _mountFilmMinigame(bodyEl, { isEvidence, audio, haptic, finishWin }) {
   `;
 
   const stage = bodyEl.querySelector('#cmg-film-stage');
+  const revealLayer = bodyEl.querySelector('#cmg-film-reveal');
   const mask = bodyEl.querySelector('#cmg-film-mask');
+  const ring = bodyEl.querySelector('#cmg-film-ring');
   const pills = bodyEl.querySelectorAll('.cmg-pill');
   let foundCount = 0;
 
-  const moveLight = (clientX, clientY) => {
-    const rect = stage.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-    mask.style.background = `radial-gradient(circle 58px at ${x}% ${y}%, rgba(255, 224, 150, 0.08) 0%, rgba(16, 8, 8, 0.52) 48%, rgba(8, 6, 8, 0.96) 76%)`;
-  };
-
-  stage.addEventListener('pointermove', (e) => moveLight(e.clientX, e.clientY));
-  stage.addEventListener('pointerdown', (e) => moveLight(e.clientX, e.clientY));
+  _bindOpticSpotlight(stage, revealLayer, ring, mask, { radius: 52, mode: 'film' });
 
   bodyEl.querySelectorAll('.cmg-film-target').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -978,17 +1034,20 @@ function _mountUvDiaryMinigame(bodyEl, { isEvidence, audio, haptic, finishWin, f
   const p3 = { x: 72 + Math.floor(Math.random() * 14), y: 18 + Math.floor(Math.random() * 52) };
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Посвети УФ-лампой по странице дневника, найди <strong>3 скрытые цифры</strong>, сложи их и выбери строку в словаре шифров.</p>
+    <p class="cmg-desc">Посвети УФ-лампой по странице дневника, найди <strong>3 скрытые цифры</strong> (без лампы чернила невидимы!), сложи их и выбери строку в словаре.</p>
     <div class="cmg-uv-page" id="cmg-uv-page">
       <div class="cmg-uv-lines" aria-hidden="true">
         <span>14 ноября. Встреча перенесена в северный зал...</span>
         <span>Ключ передан связному после полуночи...</span>
         <span>Контрольная сумма записана симпатическими чернилами.</span>
       </div>
-      <span class="cmg-uv-num" style="left:${p1.x}%;top:${p1.y}%">${d1}</span>
-      <span class="cmg-uv-num" style="left:${p2.x}%;top:${p2.y}%">${d2}</span>
-      <span class="cmg-uv-num" style="left:${p3.x}%;top:${p3.y}%">${d3}</span>
-      <div class="cmg-uv-mask" id="cmg-uv-mask"></div>
+      <div class="cmg-optic-reveal-layer" id="cmg-uv-reveal">
+        <span class="cmg-uv-num" style="left:${p1.x}%;top:${p1.y}%">${d1}</span>
+        <span class="cmg-uv-num" style="left:${p2.x}%;top:${p2.y}%">${d2}</span>
+        <span class="cmg-uv-num" style="left:${p3.x}%;top:${p3.y}%">${d3}</span>
+      </div>
+      <div class="cmg-uv-mask is-total-dark" id="cmg-uv-mask"></div>
+      <div class="cmg-loupe-ring is-uv-lamp" id="cmg-uv-ring" aria-hidden="true"></div>
     </div>
     <div class="cmg-dict-head">СЛОВАРЬ ШИФРОВ (СУММА 3 ЦИФР):</div>
     <div class="cmg-dict">
@@ -1002,20 +1061,11 @@ function _mountUvDiaryMinigame(bodyEl, { isEvidence, audio, haptic, finishWin, f
   `;
 
   const page = bodyEl.querySelector('#cmg-uv-page');
+  const revealLayer = bodyEl.querySelector('#cmg-uv-reveal');
   const mask = bodyEl.querySelector('#cmg-uv-mask');
+  const ring = bodyEl.querySelector('#cmg-uv-ring');
 
-  const moveUv = (clientX, clientY) => {
-    const rect = page.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-    mask.style.background = `radial-gradient(circle 54px at ${x}% ${y}%, rgba(124, 92, 246, 0.16) 0%, rgba(28, 18, 48, 0.72) 52%, rgba(14, 10, 18, 0.96) 78%)`;
-  };
-
-  page.addEventListener('pointermove', (e) => moveUv(e.clientX, e.clientY));
-  page.addEventListener('pointerdown', (e) => {
-    moveUv(e.clientX, e.clientY);
-    audio?.playPaperSlide?.(1.1);
-  });
+  _bindOpticSpotlight(page, revealLayer, ring, mask, { radius: 50, mode: 'uv' });
 
   bodyEl.querySelectorAll('.cmg-dict-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1497,4 +1547,286 @@ function _mountForgeryMinigame(bodyEl, { audio, haptic, finishWin, finishLose })
       }
     });
   });
+}
+
+
+/* ==================== 11. ТЕЛЕГРАФНЫЙ ПЕРЕХВАТ МОРЗЕ (ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
+const MORSE_TABLE = [
+  { ch: 'А', code: '· −' },
+  { ch: 'К', code: '− · −' },
+  { ch: 'М', code: '− −' },
+  { ch: 'Н', code: '− ·' },
+  { ch: 'О', code: '− − −' },
+  { ch: 'Р', code: '· − ·' },
+  { ch: 'С', code: '· · ·' },
+  { ch: 'Т', code: '−' },
+  { ch: 'В', code: '· − −' },
+  { ch: 'Д', code: '− · ·' },
+];
+
+const MORSE_CODES = ['КОД', 'ВОР', 'СОН', 'ТОК', 'РОК', 'МАК', 'ДАР', 'НОС', 'ДОМ', 'СОК'];
+
+function _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime }) {
+  const targetWord = MORSE_CODES[Math.floor(Math.random() * MORSE_CODES.length)];
+  const targetChars = targetWord.split('');
+  const uniqueTarget = Array.from(new Set(targetChars));
+  const extraPool = MORSE_TABLE.filter((m) => !uniqueTarget.includes(m.ch)).sort(() => Math.random() - 0.5);
+  const keyBook = [
+    ...uniqueTarget.map((ch) => MORSE_TABLE.find((m) => m.ch === ch)),
+    ...extraPool.slice(0, Math.max(2, 6 - uniqueTarget.length)),
+  ].sort((a, b) => a.ch.localeCompare(b.ch, 'ru'));
+
+  let step = 0;
+
+  bodyEl.innerHTML = `
+    <p class="cmg-desc">Расшифруй <strong>3-буквенный код</strong> на телеграфной ленте по таблице Морзе (ошибка: −3 сек):</p>
+    <div class="cmg-morse-tape">
+      ${targetChars.map((ch, i) => {
+        const entry = MORSE_TABLE.find((m) => m.ch === ch);
+        return `
+          <div class="cmg-morse-seg ${i === 0 ? 'is-active' : ''}" data-seg="${i}">
+            <span class="cmg-morse-dots">${entry.code}</span>
+            <span class="cmg-morse-letter" data-out="${i}">?</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="cmg-morse-book">
+      ${keyBook.map((m) => `
+        <button type="button" class="cmg-morse-key" data-ch="${m.ch}">
+          <strong>${m.ch}</strong>
+          <span>${m.code}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  const segs = bodyEl.querySelectorAll('.cmg-morse-seg');
+
+  bodyEl.querySelectorAll('.cmg-morse-key').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ch = btn.dataset.ch;
+      if (ch === targetChars[step]) {
+        const outEl = bodyEl.querySelector(`[data-out="${step}"]`);
+        if (outEl) outEl.textContent = ch;
+        segs[step]?.classList.remove('is-active');
+        segs[step]?.classList.add('is-decoded');
+        audio?.playSlotSnap?.(step + 1);
+        haptic?.('success');
+        step += 1;
+        if (step >= targetChars.length) {
+          finishWin();
+        } else {
+          segs[step]?.classList.add('is-active');
+        }
+      } else {
+        btn.classList.add('is-wrong');
+        setTimeout(() => btn.classList.remove('is-wrong'), 380);
+        audio?.playError?.();
+        haptic?.('warning');
+        penalizeTime(3);
+      }
+    });
+  });
+}
+
+/* ==================== 12. ХИМИЧЕСКАЯ ЭКСПЕРТИЗА РЕАГЕНТОВ (ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
+const CHEM_REAGENTS = [
+  { id: 'amber', name: 'Янтарь', code: 'Au', color: '#E2A83B' },
+  { id: 'cobalt', name: 'Кобальт', code: 'Co', color: '#3B82C4' },
+  { id: 'carmine', name: 'Кармин', code: 'Cr', color: '#C83A3A' },
+  { id: 'emerald', name: 'Изумруд', code: 'Em', color: '#2FA66A' },
+];
+
+const CHEM_RECIPES = [
+  { name: 'Яд «Чёрная орхидея»', drops: { carmine: 2, cobalt: 1 }, resultColor: '#7A358E', formula: '2×Cr + 1×Co' },
+  { name: 'Симпатические чернила', drops: { amber: 2, emerald: 1 }, resultColor: '#8CA43C', formula: '2×Au + 1×Em' },
+  { name: 'Снотворное «Туман»', drops: { cobalt: 2, emerald: 1 }, resultColor: '#2E8E9E', formula: '2×Co + 1×Em' },
+  { name: 'Сургучный раствор', drops: { carmine: 1, amber: 2 }, resultColor: '#D46A2E', formula: '1×Cr + 2×Au' },
+  { name: 'Проявитель плёнки', drops: { emerald: 2, carmine: 1 }, resultColor: '#6D7A40', formula: '2×Em + 1×Cr' },
+];
+
+function _mountChemicalLabMinigame(bodyEl, { audio, haptic, finishWin, finishLose }) {
+  const recipe = CHEM_RECIPES[Math.floor(Math.random() * CHEM_RECIPES.length)];
+  const current = { amber: 0, cobalt: 0, carmine: 0, emerald: 0 };
+  let totalDrops = 0;
+  const maxDrops = 3;
+
+  bodyEl.innerHTML = `
+    <p class="cmg-desc">Синтезируй эталонный реагент <strong>«${recipe.name}»</strong>: добавь точно 3 капли по формуле <strong>${recipe.formula}</strong>.</p>
+    <div class="cmg-chem-bench">
+      <div class="cmg-chem-target">
+        <span class="cmg-chem-lbl">ЭТАЛОН</span>
+        <div class="cmg-chem-vial">
+          <div class="cmg-chem-liquid" style="height:78%;background:${recipe.resultColor}"></div>
+        </div>
+        <strong class="cmg-chem-formula tabular-nums">${recipe.formula}</strong>
+      </div>
+      <div class="cmg-chem-target">
+        <span class="cmg-chem-lbl">ТВОЯ КОЛБА (<span id="cmg-chem-cnt" class="tabular-nums">0/3</span>)</span>
+        <div class="cmg-chem-vial is-flask">
+          <div class="cmg-chem-liquid" id="cmg-chem-mix" style="height:0%;background:#555"></div>
+        </div>
+        <span id="cmg-chem-readout" class="cmg-chem-formula tabular-nums">Пусто</span>
+      </div>
+    </div>
+    <div class="cmg-chem-bottles">
+      ${CHEM_REAGENTS.map((r) => `
+        <button type="button" class="cmg-chem-bottle" data-rid="${r.id}" style="--reag:${r.color}">
+          <span class="cmg-chem-drop-dot"></span>
+          <strong>${r.code}</strong>
+          <span>${r.name}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="cmg-ana-actions">
+      <button type="button" id="cmg-chem-check" class="cmg-mini-btn is-gold" disabled>Проверить реакцию</button>
+      <button type="button" id="cmg-chem-reset" class="cmg-mini-btn">Слить колбу</button>
+    </div>
+  `;
+
+  const mixEl = bodyEl.querySelector('#cmg-chem-mix');
+  const cntEl = bodyEl.querySelector('#cmg-chem-cnt');
+  const readoutEl = bodyEl.querySelector('#cmg-chem-readout');
+  const checkBtn = bodyEl.querySelector('#cmg-chem-check');
+  const resetBtn = bodyEl.querySelector('#cmg-chem-reset');
+
+  const syncFlask = () => {
+    cntEl.textContent = `${totalDrops}/${maxDrops}`;
+    mixEl.style.height = `${Math.round((totalDrops / maxDrops) * 78)}%`;
+    checkBtn.disabled = totalDrops < maxDrops;
+
+    const parts = CHEM_REAGENTS.filter((r) => current[r.id] > 0).map((r) => `${current[r.id]}×${r.code}`);
+    readoutEl.textContent = parts.length ? parts.join(' + ') : 'Пусто';
+
+    // Смешиваем средний цвет RGB
+    let rSum = 0, gSum = 0, bSum = 0;
+    for (const r of CHEM_REAGENTS) {
+      const k = current[r.id];
+      if (!k) continue;
+      const hex = r.color.replace('#', '');
+      rSum += parseInt(hex.slice(0, 2), 16) * k;
+      gSum += parseInt(hex.slice(2, 4), 16) * k;
+      bSum += parseInt(hex.slice(4, 6), 16) * k;
+    }
+    if (totalDrops > 0) {
+      mixEl.style.background = `rgb(${Math.round(rSum / totalDrops)}, ${Math.round(gSum / totalDrops)}, ${Math.round(bSum / totalDrops)})`;
+    }
+  };
+
+  bodyEl.querySelectorAll('.cmg-chem-bottle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (totalDrops >= maxDrops) return;
+      const rid = btn.dataset.rid;
+      current[rid] += 1;
+      totalDrops += 1;
+      audio?.playSlotSnap?.(totalDrops);
+      haptic?.('select');
+      syncFlask();
+    });
+  });
+
+  resetBtn.addEventListener('click', () => {
+    for (const k of Object.keys(current)) current[k] = 0;
+    totalDrops = 0;
+    audio?.playPaperSlide?.(1.0);
+    syncFlask();
+  });
+
+  checkBtn.addEventListener('click', () => {
+    if (totalDrops < maxDrops) return;
+    const isMatch = CHEM_REAGENTS.every((r) => (recipe.drops[r.id] || 0) === current[r.id]);
+    if (isMatch) {
+      mixEl.style.background = recipe.resultColor;
+      audio?.playSafeUnlock?.();
+      finishWin();
+    } else {
+      finishLose('Реакция дала неверный осадок — образец испорчен!');
+    }
+  });
+}
+
+/* ==================== 13. ВЗЛОМ ЦИЛИНДРОВОГО ЗАМКА (3 ШТИФТА — ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
+function _mountLockpickTumblerMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime }) {
+  const pins = [
+    { pos: 0.15, dir: 1, speed: 0.017, locked: false },
+    { pos: 0.72, dir: -1, speed: 0.021, locked: false },
+    { pos: 0.38, dir: 1, speed: 0.025, locked: false },
+  ];
+  let activeIdx = 0;
+  let rafId = null;
+
+  bodyEl.innerHTML = `
+    <p class="cmg-desc">Поймай золотую прорезь каждого из <strong>3 штифтов</strong> точно на красной линии сдвига и нажми <strong>«ЗАФИКСИРОВАТЬ»</strong>:</p>
+    <div class="cmg-lock-cylinder" id="cmg-lock-cylinder">
+      <div class="cmg-lock-shear-line" aria-hidden="true"><span>ЛИНИЯ СДВИГА</span></div>
+      ${pins.map((_, i) => `
+        <div class="cmg-lock-chamber ${i === 0 ? 'is-active' : ''}" data-pin="${i}">
+          <div class="cmg-lock-spring" aria-hidden="true"></div>
+          <div class="cmg-lock-pin" id="cmg-lock-pin-${i}">
+            <span class="cmg-lock-notch"></span>
+          </div>
+          <span class="cmg-lock-num tabular-nums">#${i + 1}</span>
+        </div>
+      `).join('')}
+    </div>
+    <button type="button" id="cmg-lock-strike" class="cmg-radio-lock-btn is-ready">ЗАФИКСИРОВАТЬ ШТИФТ #1</button>
+  `;
+
+  const cylinder = bodyEl.querySelector('#cmg-lock-cylinder');
+  const strikeBtn = bodyEl.querySelector('#cmg-lock-strike');
+  const chambers = bodyEl.querySelectorAll('.cmg-lock-chamber');
+  const pinEls = pins.map((_, i) => bodyEl.querySelector(`#cmg-lock-pin-${i}`));
+
+  const stepAnim = () => {
+    if (!document.body.contains(cylinder)) return;
+    const p = pins[activeIdx];
+    if (p && !p.locked) {
+      p.pos += p.dir * p.speed;
+      if (p.pos >= 0.92) { p.pos = 0.92; p.dir = -1; }
+      if (p.pos <= 0.08) { p.pos = 0.08; p.dir = 1; }
+      const el = pinEls[activeIdx];
+      if (el) {
+        el.style.top = `${Math.round(p.pos * 64)}%`;
+        const inZone = Math.abs(p.pos - 0.5) <= 0.14;
+        el.classList.toggle('in-sweetspot', inZone);
+      }
+    }
+    rafId = requestAnimationFrame(stepAnim);
+  };
+
+  strikeBtn.addEventListener('click', () => {
+    const p = pins[activeIdx];
+    if (!p || p.locked) return;
+    const inZone = Math.abs(p.pos - 0.5) <= 0.15;
+    if (inZone) {
+      p.locked = true;
+      p.pos = 0.5;
+      if (pinEls[activeIdx]) {
+        pinEls[activeIdx].style.top = '32%';
+        pinEls[activeIdx].classList.add('is-locked');
+      }
+      chambers[activeIdx]?.classList.remove('is-active');
+      chambers[activeIdx]?.classList.add('is-locked');
+      audio?.playSlotSnap?.(activeIdx + 2);
+      haptic?.('success');
+      activeIdx += 1;
+      if (activeIdx >= pins.length) {
+        if (rafId) cancelAnimationFrame(rafId);
+        audio?.playSafeUnlock?.();
+        finishWin();
+      } else {
+        chambers[activeIdx]?.classList.add('is-active');
+        strikeBtn.textContent = `ЗАФИКСИРОВАТЬ ШТИФТ #${activeIdx + 1}`;
+      }
+    } else {
+      cylinder.classList.add('is-jam');
+      setTimeout(() => cylinder.classList.remove('is-jam'), 320);
+      audio?.playError?.();
+      haptic?.('warning');
+      penalizeTime(2);
+    }
+  });
+
+  rafId = requestAnimationFrame(stepAnim);
 }

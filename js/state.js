@@ -1,19 +1,20 @@
 // js/state.js
-// Состояние игры, сюжетные режимы, Хардкор («Секретный протокол»), лимит рекламы (макс 2),
-// сбалансированный рейтинг, кастомизация (темы и рамки), рефералы, дуэли и сохранение сессии.
+// Состояние игры: фиксированный расклад при переключении «Секретного протокола»,
+// мульти-сессионное сохранение, поля 4×4 / 4×5 / 5×6, бесконечная процедурная Кампания,
+// Кроссворд дня, рефералы, бонус-ссылки за 10 дней, дуэли и профиль.
 
 import { tma } from './tma.js';
-import { generatePuzzle, getTodayCaseNumber, CAMPAIGN_LEVELS } from './puzzleEngine.js';
+import { generatePuzzle, getTodayCaseNumber, generateCampaignSeason } from './puzzleEngine.js';
 
-const PROFILE_KEY = 'profile_v2';
-const SESSION_KEY = 'active_session_v3';
-const PUZZLE_ENGINE_VERSION = 3;
+const PROFILE_KEY = 'profile_v3';
+const SESSIONS_KEY = 'ulika_sessions_v4';
+const PUZZLE_ENGINE_VERSION = 4;
 
 export const MAX_LIVES = 3;
 export const HARD_MAX_LIVES = 2;
-export const MAX_AD_HINTS = 2; // Строгий лимит: рекламу для подсказки можно использовать только 2 раза за дело
+export const MAX_AD_HINTS = 2;
 export const MAX_AD_REVIVES = 1;
-export const INSIGHT_STEP = 4; // 4 верных вывода подряд = 1 бесплатная Вспышка Интуиции
+export const INSIGHT_STEP = 4;
 export const MAX_INSIGHT_CHARGES = 2;
 
 export const DETECTIVE_RANKS = [
@@ -34,7 +35,7 @@ export const MEDALS_CATALOG = [
   { id: 'hardcore_win', title: 'Секретный протокол', desc: 'Раскрой дело в режиме Хардкор' },
   { id: 'safe_cracker', title: 'Медвежатник', desc: 'Взломай ежедневный сейф Синдиката' },
   { id: 'forensic_expert', title: 'Полевой эксперт', desc: 'Пройди 5 криминалистических экспертиз' },
-  { id: 'duel_victor', title: 'Победитель дуэли', desc: 'Побей время друга по вызову' },
+  { id: 'crossword_master', title: 'Эрудит сыска', desc: 'Разгадай Кроссворд дня целиком' },
   { id: 'syndicate_hunter', title: 'Гроза Синдиката', desc: 'Раскрой всего 10 дел' },
 ];
 
@@ -88,105 +89,25 @@ export const THEMES_CATALOG = [
 ];
 
 export const FRAMES_CATALOG = [
-  {
-    id: 'brass',
-    name: 'Латунная рамка',
-    desc: 'Стандартный стиль детектива в таблице лидеров',
-    priceStars: 0,
-    badgeLabel: 'СЫЩИК',
-  },
-  {
-    id: 'emerald_seal',
-    name: 'Изумрудный штемпель',
-    desc: 'Изумрудная окантовка и метка закрытого клуба в рейтинге',
-    priceStars: 35,
-    badgeLabel: 'КЛУБ',
-  },
-  {
-    id: 'crimson_wax',
-    name: 'Багровый сургуч',
-    desc: 'Сургучный акцент и красная строчка в лидерборде',
-    priceStars: 35,
-    badgeLabel: 'ОРДЕР',
-  },
-  {
-    id: 'gold_syndicate',
-    name: 'Золотая печать',
-    desc: 'Золотой блеск и корона Синдиката в таблице лидеров',
-    priceStars: 40,
-    badgeLabel: 'ЭЛИТА',
-  },
-  {
-    id: 'silver_cipher',
-    name: 'Серебро шифра',
-    desc: 'Холодное платиновое сияние мастера криптографии',
-    priceStars: 50,
-    badgeLabel: 'ШИФР',
-  },
-  {
-    id: 'agency_chief',
-    name: 'Глава Агентства',
-    desc: 'Эксклюзивная награда за 3 приглашённых напарников',
-    priceStars: 0,
-    unlockByReferrals: 3,
-    badgeLabel: 'ШЕФ',
-  },
+  { id: 'brass', name: 'Латунная рамка', desc: 'Стандартный стиль детектива в таблице лидеров', priceStars: 0, badgeLabel: 'СЫЩИК' },
+  { id: 'emerald_seal', name: 'Изумрудный штемпель', desc: 'Изумрудная окантовка и метка закрытого клуба в рейтинге', priceStars: 35, badgeLabel: 'КЛУБ' },
+  { id: 'crimson_wax', name: 'Багровый сургуч', desc: 'Сургучный акцент и красная строчка в лидерборде', priceStars: 35, badgeLabel: 'ОРДЕР' },
+  { id: 'gold_syndicate', name: 'Золотая печать', desc: 'Золотой блеск и корона Синдиката в таблице лидеров', priceStars: 40, badgeLabel: 'ЭЛИТА' },
+  { id: 'silver_cipher', name: 'Серебро шифра', desc: 'Холодное платиновое сияние мастера криптографии', priceStars: 50, badgeLabel: 'ШИФР' },
+  { id: 'agency_chief', name: 'Глава Агентства', desc: 'Эксклюзивная награда за 3 приглашённых напарников', priceStars: 0, unlockByReferrals: 3, badgeLabel: 'ШЕФ' },
 ];
 
 export const THREADS_CATALOG = [
-  {
-    id: 'classic',
-    name: 'Красная нить сыщика',
-    desc: 'Классический витой алый шнур следственной доски',
-    priceStars: 0,
-    color: '#D4362F',
-    highlight: '#FF9B8E',
-  },
-  {
-    id: 'emerald_cord',
-    name: 'Изумрудный шнур',
-    desc: 'Плетёная нить закрытого салона с нефритовым отблеском',
-    priceStars: 35,
-    color: '#2FB972',
-    highlight: '#A6F4CC',
-  },
-  {
-    id: 'gold_silk',
-    name: 'Золотой шёлк',
-    desc: 'Роскошная витая нить из золотых волокон Синдиката',
-    priceStars: 40,
-    color: '#E5B248',
-    highlight: '#FFF0B8',
-  },
-  {
-    id: 'cyan_cipher',
-    name: 'Фосфорный шифр',
-    desc: 'Светящаяся цианотипическая нить криптоаналитика',
-    priceStars: 45,
-    color: '#52B4F5',
-    highlight: '#D0EEFF',
-  },
+  { id: 'classic', name: 'Красная нить сыщика', desc: 'Классический витой алый шнур следственной доски', priceStars: 0, color: '#D4362F', highlight: '#FF9B8E' },
+  { id: 'emerald_cord', name: 'Изумрудный шнур', desc: 'Плетёная нить закрытого салона с нефритовым отблеском', priceStars: 35, color: '#2FB972', highlight: '#A6F4CC' },
+  { id: 'gold_silk', name: 'Золотой шёлк', desc: 'Роскошная витая нить из золотых волокон Синдиката', priceStars: 40, color: '#E5B248', highlight: '#FFF0B8' },
+  { id: 'cyan_cipher', name: 'Фосфорный шифр', desc: 'Светящаяся цианотипическая нить криптоаналитика', priceStars: 45, color: '#52B4F5', highlight: '#D0EEFF' },
 ];
 
 export const STAMPS_CATALOG = [
-  {
-    id: 'classic',
-    name: 'Классические чернила',
-    desc: 'Винтажный резиновый штамп на пергаментной карточке',
-    priceStars: 0,
-  },
-  {
-    id: 'royal_wax',
-    name: 'Королевский сургуч',
-    desc: 'Глубокий объёмный оттиск с контрастной каймой',
-    priceStars: 40,
-  },
-  {
-    id: 'gold_foil',
-    name: 'Золотое тиснение',
-    desc: 'Премиальный оттиск золотой фольгой на каждой улике',
-    priceStars: 45,
-  },
+  { id: 'classic', name: 'Классические чернила', desc: 'Винтажный резиновый штамп на пергаментной карточке', priceStars: 0 },
+  { id: 'royal_wax', name: 'Королевский сургуч', desc: 'Глубокий объёмный оттиск с контрастной каймой', priceStars: 40 },
+  { id: 'gold_foil', name: 'Золотое тиснение', desc: 'Премиальный оттиск золотой фольгой на каждой улике', priceStars: 45 },
 ];
 
 export function getRankInfo(xp = 0) {
@@ -204,19 +125,14 @@ export function getRankInfo(xp = 0) {
   return { current, next, progressPct };
 }
 
-/**
- * Сбалансированная формула рейтинга:
- * - Ветераны с 1-го дня стабильно получают +100 базовых очков за каждое уникальное дело + бонус серии.
- * - Быстрый и точный детектив получает до +210 доп. очков за скорость/безошибочность/хардкор,
- *   поэтому может обогнать игроков с 1-го дня за счёт мастерства и скорости!
- */
-export function computeCaseRating({ timeSec, mistakes, adHintsUsed, streak, difficulty = 'standard' }) {
+export function computeCaseRating({ timeSec, mistakes, adHintsUsed, streak, difficulty = 'standard', totalCells = 16 }) {
   const baseLoyalty = 100;
   const streakBonus = Math.min(Math.max(0, streak), 14) * 5;
-  const speedMastery = Math.round(150 * Math.exp(-Math.max(5, timeSec) / 110));
+  const sizeScale = totalCells >= 30 ? 1.4 : totalCells >= 20 ? 1.18 : 1.0;
+  const speedMastery = Math.round(150 * Math.exp(-Math.max(5, timeSec) / (110 * sizeScale)));
   const flawlessBonus = mistakes === 0 ? 40 : 0;
   const pureLogicBonus = adHintsUsed === 0 ? 20 : 0;
-  const raw = baseLoyalty + streakBonus + speedMastery + flawlessBonus + pureLogicBonus;
+  const raw = (baseLoyalty + streakBonus + speedMastery + flawlessBonus + pureLogicBonus) * sizeScale;
   const mult = difficulty === 'hard' ? 1.4 : 1.0;
   return Math.round(raw * mult);
 }
@@ -225,7 +141,7 @@ export function createInitialProfile() {
   return {
     streak: 0,
     lastSolvedCase: 0,
-    solvedCases: {}, // { [caseNumber]: { timeSec, mistakes, mastermind, rating, difficulty } }
+    solvedCases: {},
     nightCaseNumber: 1,
     nightSolved: 0,
     xp: 0,
@@ -246,25 +162,32 @@ export function createInitialProfile() {
     ownedStamps: ['classic'],
     seasonPass: false,
     donorBadge: false,
-    campaignCleared: [],
-    insightTokens: 1, // 1 стартовый жетон интуиции
+    // Бесконечная процедурная Кампания
+    campaignSeason: 1,
+    campaignSeasonCleared: [],
+    campaignTotalCleared: 0,
+    insightTokens: 1,
     streakShields: 0,
-    forensicPasses: 1, // 1 стартовая отмычка для карточной экспертизы
+    forensicPasses: 1,
     cardMinigamesWon: 0,
     referralsCount: 0,
+    referralNames: [],
     referredBy: null,
-    referralRewardClaimed: false,
     duelsWon: 0,
     safeCrackedCase: 0,
     safeAdUsedCase: 0,
     safeCracksTotal: 0,
     blitzClearedCase: 0,
-    forensicTrialCase: 0,
+    crosswordSolvedCase: 0,
+    crosswordTotal: 0,
     notificationsEnabled: true,
     muted: false,
     hapticsEnabled: true,
     particlesEnabled: true,
-    playerSalt: Math.floor(Math.random() * 0x7FFFFFFF),
+    lastVisitAt: Date.now(),
+    pendingBonusLink: null, // { token, gameType, url, maxActivations, expiresAt }
+    bonusLinksClaimed: [],
+    playerSalt: Math.floor(Math.random() * 0x7FFFFFFF) || 1337,
   };
 }
 
@@ -278,7 +201,6 @@ export class GameState {
     this.caseNumber = this.todayCase;
     this.variantSeed = 0;
     this.campaignLevel = null;
-    this.expansionActive = false;
     this.timeLimitSec = 0;
     this.puzzle = null;
     this.revealed = new Set();
@@ -295,18 +217,16 @@ export class GameState {
     this.statusTone = 'neutral';
     this.highlightedClues = new Set();
 
-    // Комбо «Озарение» и Вспышка Интуиции
     this.combo = 0;
     this.maxCombo = 0;
     this.insightProgress = 0;
     this.insightCharges = 0;
     this.insightLink = null;
 
-    // Активный вызов от друга (Дуэль)
-    this.activeChallenge = null; // { caseNumber, targetTimeSec, challengerId, challengerName }
-
-    // Результат последнего раскрытого дела
+    this.activeChallenge = null;
     this.lastVictoryReward = null;
+    this.cardMinigamesTriggered = 0;
+    this.returningAfterBreakDays = 0;
   }
 
   refreshTodayCase() {
@@ -316,17 +236,22 @@ export class GameState {
     return changed;
   }
 
+  getCurrentCampaignSeason() {
+    return generateCampaignSeason(this.profile.campaignSeason || 1, this.profile.playerSalt || 1337);
+  }
+
   async loadProfile() {
     let saved = await tma.loadData(PROFILE_KEY, null);
-    // Миграция с v1 профиля, если есть
     if (!saved) {
-      const legacy = await tma.loadData('profile', null);
-      if (legacy && typeof legacy === 'object') {
-        saved = legacy;
-      }
+      const legacy = await tma.loadData('profile_v2', null) || await tma.loadData('profile', null);
+      if (legacy && typeof legacy === 'object') saved = legacy;
     }
     if (saved && typeof saved === 'object') {
       const base = createInitialProfile();
+      const prevVisit = Number(saved.lastVisitAt || Date.now());
+      const daysAway = Math.floor((Date.now() - prevVisit) / 86400000);
+      this.returningAfterBreakDays = daysAway >= 2 ? daysAway : 0;
+
       this.profile = {
         ...base,
         ...saved,
@@ -336,7 +261,10 @@ export class GameState {
         ownedFrames: Array.isArray(saved.ownedFrames) ? Array.from(new Set(['brass', ...saved.ownedFrames])) : ['brass'],
         ownedThreads: Array.isArray(saved.ownedThreads) ? Array.from(new Set(['classic', ...saved.ownedThreads])) : ['classic'],
         ownedStamps: Array.isArray(saved.ownedStamps) ? Array.from(new Set(['classic', ...saved.ownedStamps])) : ['classic'],
-        campaignCleared: Array.isArray(saved.campaignCleared) ? saved.campaignCleared.slice() : [],
+        campaignSeasonCleared: Array.isArray(saved.campaignSeasonCleared) ? saved.campaignSeasonCleared.slice() : [],
+        referralNames: Array.isArray(saved.referralNames) ? saved.referralNames.slice() : [],
+        bonusLinksClaimed: Array.isArray(saved.bonusLinksClaimed) ? saved.bonusLinksClaimed.slice() : [],
+        lastVisitAt: Date.now(),
       };
       if (this.profile.vipUnlocked && !this.profile.ownedThemes.includes('gold')) {
         this.profile.ownedThemes.push('gold');
@@ -349,17 +277,32 @@ export class GameState {
   }
 
   async saveProfile() {
+    this.profile.lastVisitAt = Date.now();
     await tma.saveData(PROFILE_KEY, this.profile);
   }
 
-  /**
-   * Сохраняет текущую активную сессию дела, чтобы:
-   * 1) не терялся прогресс при сворачивании Telegram Mini App;
-   * 2) нельзя было обойти лимит 2 рекламных подсказок перезагрузкой страницы.
-   */
+  _getSessionMap() {
+    try {
+      const raw = localStorage.getItem(SESSIONS_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') return obj;
+      }
+    } catch {
+      // noop
+    }
+    return {};
+  }
+
+  _sessionKey(caseNumber, mode, difficulty) {
+    return `${mode}_${caseNumber}_${difficulty}`;
+  }
+
   saveSession() {
     if (!this.puzzle) return;
-    const payload = {
+    const map = this._getSessionMap();
+    const key = this._sessionKey(this.caseNumber, this.mode, this.difficulty);
+    map[key] = {
       puzzleVersion: PUZZLE_ENGINE_VERSION,
       caseNumber: this.caseNumber,
       variantSeed: this.variantSeed || 0,
@@ -378,73 +321,89 @@ export class GameState {
       maxCombo: this.maxCombo,
       insightProgress: this.insightProgress,
       insightCharges: this.insightCharges,
-      expansionActive: this.expansionActive,
+      doneForensics: this.puzzle.cards.filter((c) => c.minigameDone).map((c) => c.index),
+      savedAt: Date.now(),
     };
+    // Ограничиваем словарь 12 последними сессиями, чтобы не раздувать localStorage
+    const keys = Object.keys(map);
+    if (keys.length > 12) {
+      keys
+        .sort((a, b) => (map[a].savedAt || 0) - (map[b].savedAt || 0))
+        .slice(0, keys.length - 12)
+        .forEach((k) => delete map[k]);
+    }
     try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
     } catch {
       // noop
     }
   }
 
   loadSavedSession(caseNumber, mode, difficulty) {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const data = JSON.parse(raw);
-      if (
-        data &&
-        data.puzzleVersion === PUZZLE_ENGINE_VERSION &&
-        typeof data.variantSeed === 'number' &&
-        data.caseNumber === caseNumber &&
-        data.mode === mode &&
-        data.difficulty === difficulty &&
-        Array.isArray(data.revealed) &&
-        data.revealed.length >= 1 &&
-        data.status !== 'won'
-      ) {
-        return data;
-      }
-    } catch {
-      // noop
+    const map = this._getSessionMap();
+    const data = map[this._sessionKey(caseNumber, mode, difficulty)];
+    if (
+      data &&
+      data.puzzleVersion === PUZZLE_ENGINE_VERSION &&
+      typeof data.variantSeed === 'number' &&
+      Array.isArray(data.revealed) &&
+      data.revealed.length >= 1 &&
+      data.status !== 'won'
+    ) {
+      return data;
     }
     return null;
   }
 
-  clearSession() {
+  clearSession(caseNumber = this.caseNumber, mode = this.mode, difficulty = this.difficulty) {
+    const map = this._getSessionMap();
+    delete map[this._sessionKey(caseNumber, mode, difficulty)];
     try {
-      localStorage.removeItem(SESSION_KEY);
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
     } catch {
       // noop
     }
   }
 
-  startCase(caseNumber, mode = 'daily', difficulty = this.difficulty, { resumeIfSaved = true, campaignLevel = null } = {}) {
+  /**
+   * Детерминированный seed для конкретного игрока и дела (НЕ зависит от difficulty и Math.random!):
+   * благодаря этому переключение «Секретного протокола» сохраняет те же карточки дела
+   * и НЕ перетасовывает стол заново каждый раз!
+   */
+  _computeDeterministicVariantSeed(caseNumber, mode) {
+    const isDuel = Boolean(this.activeChallenge && this.activeChallenge.caseNumber === caseNumber);
+    if (isDuel) return 0;
+    const salt = this.profile.playerSalt || 1337;
+    const mCode = mode === 'night' ? 17 : mode === 'campaign' ? 31 : 7;
+    return (Math.imul(salt, 2654435761) ^ Math.imul(caseNumber, 1597334677) ^ mCode) >>> 0;
+  }
+
+  startCase(caseNumber, mode = 'daily', difficulty = this.difficulty, { resumeIfSaved = true, campaignLevel = null, forceNewSeed = false } = {}) {
     this.mode = mode;
-    this.campaignLevel = campaignLevel || (mode === 'campaign' ? CAMPAIGN_LEVELS.find((l) => l.id === caseNumber) : null);
+    if (mode === 'campaign') {
+      const season = this.getCurrentCampaignSeason();
+      this.campaignLevel = campaignLevel || season.levels.find((l) => l.id === caseNumber) || season.levels[0];
+    } else {
+      this.campaignLevel = null;
+    }
+
     const resolvedDiff = this.campaignLevel ? this.campaignLevel.difficulty : difficulty;
     this.difficulty = resolvedDiff;
-    this.caseNumber = caseNumber;
+    this.caseNumber = this.campaignLevel ? this.campaignLevel.id : caseNumber;
 
-    const saved = resumeIfSaved ? this.loadSavedSession(caseNumber, mode, resolvedDiff) : null;
-    const isDuel = Boolean(this.activeChallenge && this.activeChallenge.caseNumber === caseNumber);
+    const saved = resumeIfSaved ? this.loadSavedSession(this.caseNumber, mode, resolvedDiff) : null;
 
-    // Если это продолжение сохранённой сессии — берём её seed.
-    // Если это дуэль с другом — фиксированный seed 0, чтобы у обоих была одинаковая доска.
-    // При рестарте после проигрыша или новой игре — генерируем уникальный seed,
-    // чтобы игрок НЕ играл по уже известным карточкам и у разных игроков были разные расклады!
     if (saved && typeof saved.variantSeed === 'number') {
       this.variantSeed = saved.variantSeed;
-    } else if (isDuel) {
-      this.variantSeed = 0;
+    } else if (forceNewSeed && mode === 'night') {
+      this.variantSeed = ((this.profile.playerSalt || 1337) ^ (Date.now() & 0xFFFFFF)) >>> 0;
     } else {
-      const salt = this.profile.playerSalt || Math.floor(Math.random() * 0x7FFFFFFF);
-      this.variantSeed = (salt ^ Math.floor(Math.random() * 0x7FFFFFFF) ^ (Date.now() & 0xFFFFF)) >>> 0;
+      this.variantSeed = this._computeDeterministicVariantSeed(this.caseNumber, mode);
     }
 
     const genOpts = { variantSeed: this.variantSeed };
     if (this.campaignLevel) {
-      genOpts.expand = this.campaignLevel.expand;
+      genOpts.gridSize = this.campaignLevel.gridSize;
       genOpts.customScenario = {
         title: this.campaignLevel.title,
         brief: this.campaignLevel.subtitle,
@@ -452,14 +411,14 @@ export class GameState {
       };
     }
 
-    this.puzzle = generatePuzzle(caseNumber, mode, resolvedDiff, genOpts);
+    this.puzzle = generatePuzzle(this.caseNumber, mode, resolvedDiff, genOpts);
     this.maxLives = this.campaignLevel ? this.campaignLevel.maxLives : resolvedDiff === 'hard' ? HARD_MAX_LIVES : MAX_LIVES;
     this.timeLimitSec = this.campaignLevel ? this.campaignLevel.timeLimitSec || 0 : 0;
 
     const validSaved =
       saved &&
       Array.isArray(saved.revealed) &&
-      saved.revealed.includes(this.puzzle.startCell);
+      this.puzzle.startCells.every((sc) => saved.revealed.includes(sc));
 
     if (validSaved) {
       this.revealed = new Set(saved.revealed);
@@ -474,9 +433,13 @@ export class GameState {
       this.maxCombo = saved.maxCombo || 0;
       this.insightProgress = saved.insightProgress || 0;
       this.insightCharges = saved.insightCharges || 0;
-      this.expansionActive = Boolean(saved.expansionActive && this.puzzle.hasExpansion);
+      if (Array.isArray(saved.doneForensics)) {
+        for (const fIdx of saved.doneForensics) {
+          if (this.puzzle.cards[fIdx]) this.puzzle.cards[fIdx].minigameDone = true;
+        }
+      }
     } else {
-      this.revealed = new Set([this.puzzle.startCell]);
+      this.revealed = new Set(this.puzzle.startCells);
       this.inspectedCell = this.puzzle.startCell;
       this.lives = this.maxLives;
       this.mistakes = 0;
@@ -488,7 +451,6 @@ export class GameState {
       this.maxCombo = 0;
       this.insightProgress = 0;
       this.insightCharges = 0;
-      this.expansionActive = false;
     }
 
     this.selectedCell = null;
@@ -503,7 +465,7 @@ export class GameState {
 
   getTotalTargetCells() {
     if (!this.puzzle) return 16;
-    return this.expansionActive ? this.puzzle.cards.length : 16;
+    return this.puzzle.totalCells || this.puzzle.cards.length;
   }
 
   getRemainingAdHints() {
@@ -516,9 +478,7 @@ export class GameState {
 
   registerCorrectDeduction() {
     this.combo += 1;
-    if (this.combo > this.maxCombo) {
-      this.maxCombo = this.combo;
-    }
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
     let gainedCharge = false;
     if (this.insightCharges < MAX_INSIGHT_CHARGES) {
@@ -540,14 +500,13 @@ export class GameState {
   getUnlockedMastermindTraits() {
     if (!this.puzzle) return [];
     const traits = this.puzzle.mastermindTraits || [];
-    if (this.status === 'arrest' || this.status === 'won') {
-      return traits;
-    }
+    if (this.status === 'arrest' || this.status === 'won') return traits;
     const rev = this.revealed.size;
+    const total = this.getTotalTargetCells();
     let count = 0;
-    if (rev >= 4) count = 1;
-    if (rev >= 9) count = 2;
-    if (rev >= 13) count = traits.length;
+    if (rev >= Math.round(total * 0.25)) count = 1;
+    if (rev >= Math.round(total * 0.55)) count = 2;
+    if (rev >= Math.round(total * 0.80)) count = traits.length;
     return traits.slice(0, Math.min(count, traits.length));
   }
 
@@ -555,8 +514,9 @@ export class GameState {
     this.status = 'won';
     this.clearSession();
     const prevRank = getRankInfo(this.profile.xp).current;
+    const totalCells = this.getTotalTargetCells();
 
-    const baseXp = this.difficulty === 'hard' ? 140 : 100;
+    const baseXp = (this.difficulty === 'hard' ? 140 : 100) + (totalCells >= 30 ? 50 : totalCells >= 20 ? 25 : 0);
     const flawlessBonus = this.mistakes === 0 ? 50 : 0;
     const speedBonus = this.elapsedSec <= 120 ? 30 : 0;
     const comboBonus = Math.min(50, this.maxCombo * 5);
@@ -565,6 +525,7 @@ export class GameState {
     let shieldUsed = false;
     let streakMilestoneReward = null;
     let duelWonNow = false;
+    let seasonCompletedNow = null;
 
     let isFirstTimeDaily = false;
     if (this.mode === 'daily') {
@@ -575,6 +536,7 @@ export class GameState {
         adHintsUsed: this.adHintsUsed,
         streak: this.profile.streak + 1,
         difficulty: this.difficulty,
+        totalCells,
       });
 
       if (!prevSolved) {
@@ -586,17 +548,14 @@ export class GameState {
           } else if (gap === 1) {
             this.profile.streak += 1;
           } else if (gap === 2 && this.profile.streakShields > 0) {
-            // Автоматическое срабатывание Щита серии при пропуске 1 дня!
             this.profile.streakShields -= 1;
             this.profile.streak += 1;
             shieldUsed = true;
           } else if (gap > 1) {
-            // Исправленный баг: при пропуске дней серия сбрасывается до 1
             this.profile.streak = 1;
           }
           this.profile.lastSolvedCase = this.todayCase;
 
-          // Награды за 3-й и 7-й день серии (удержание!)
           if (this.profile.streak > 0 && this.profile.streak % 7 === 0) {
             this.profile.streakShields += 1;
             this.profile.insightTokens += 2;
@@ -615,9 +574,9 @@ export class GameState {
           mastermind: this.puzzle.cards[this.puzzle.mastermindIndex].name,
           rating: caseRating,
           difficulty: this.difficulty,
+          gridSize: this.puzzle.gridSize,
         };
       } else {
-        // Повторное прохождение: если побили свой рейтинг/время — доначисляем разницу!
         earnedXp = Math.round(earnedXp * 0.25);
         const prevRating = prevSolved.rating || 100;
         if (caseRating > prevRating) {
@@ -631,32 +590,51 @@ export class GameState {
             mastermind: this.puzzle.cards[this.puzzle.mastermindIndex].name,
             rating: Math.max(caseRating, prevRating),
             difficulty: this.difficulty === 'hard' ? 'hard' : prevSolved.difficulty,
+            gridSize: this.puzzle.gridSize,
           };
         }
       }
     } else if (this.mode === 'campaign' && this.campaignLevel) {
       const lvl = this.campaignLevel;
-      const firstClear = !this.profile.campaignCleared.includes(lvl.id);
+      const season = this.getCurrentCampaignSeason();
+      const firstClear = !this.profile.campaignSeasonCleared.includes(lvl.id);
       if (firstClear) {
-        this.profile.campaignCleared.push(lvl.id);
+        this.profile.campaignSeasonCleared.push(lvl.id);
+        this.profile.campaignTotalCleared = (this.profile.campaignTotalCleared || 0) + 1;
         earnedXp = lvl.rewardXp || earnedXp;
-        if (lvl.rewardTokens) this.profile.insightTokens = (this.profile.insightTokens || 0) + lvl.rewardTokens;
-        if (lvl.rewardShields) this.profile.streakShields = (this.profile.streakShields || 0) + lvl.rewardShields;
+        if (lvl.rewardTokens) this.profile.insightTokens += lvl.rewardTokens;
+        if (lvl.rewardShields) this.profile.streakShields += lvl.rewardShields;
         earnedRating = Math.round(computeCaseRating({
           timeSec: this.elapsedSec,
           mistakes: this.mistakes,
           adHintsUsed: this.adHintsUsed,
           streak: 0,
           difficulty: this.difficulty,
+          totalCells,
         }) * 0.5);
         this.profile.rating += earnedRating;
+
+        // Проверяем завершение всей текущей главы кампании -> переход на следующий бесконечный сезон!
+        const allCleared = season.levels.every((l) => this.profile.campaignSeasonCleared.includes(l.id));
+        if (allCleared) {
+          earnedXp += season.seasonBonusXp;
+          this.profile.insightTokens += season.seasonBonusTokens;
+          this.profile.streakShields += season.seasonBonusShields;
+          seasonCompletedNow = {
+            completedSeason: season.season,
+            nextSeason: season.season + 1,
+            bonusXp: season.seasonBonusXp,
+            bonusTokens: season.seasonBonusTokens,
+          };
+          this.profile.campaignSeason = season.season + 1;
+          this.profile.campaignSeasonCleared = [];
+        }
       } else {
         earnedXp = Math.round(earnedXp * 0.25);
       }
     } else {
       this.profile.nightSolved += 1;
       this.profile.nightCaseNumber += 1;
-      // Ночная смена: особый ночной бонус ×1.25 к опыту и +30% к базе рейтинга!
       earnedXp = Math.round(earnedXp * 1.25);
       earnedRating = Math.round(computeCaseRating({
         timeSec: this.elapsedSec,
@@ -664,11 +642,11 @@ export class GameState {
         adHintsUsed: this.adHintsUsed,
         streak: 0,
         difficulty: this.difficulty,
+        totalCells,
       }) * 0.30);
       this.profile.rating += earnedRating;
     }
 
-    // Проверка победы в Дуэли (Вызов другу)
     if (
       this.activeChallenge &&
       this.activeChallenge.caseNumber === this.caseNumber &&
@@ -681,7 +659,7 @@ export class GameState {
       this.activeChallenge = null;
     }
 
-    if (this.mode === 'night' || isFirstTimeDaily) {
+    if (this.mode === 'night' || isFirstTimeDaily || this.mode === 'campaign') {
       this.profile.totalSolved += 1;
       if (this.mistakes === 0) this.profile.perfectCases += 1;
       if (this.difficulty === 'hard') this.profile.hardSolved += 1;
@@ -689,7 +667,6 @@ export class GameState {
 
     this.profile.xp += earnedXp;
 
-    // Проверка новых медалей
     const newMedals = [];
     const grantMedal = (id) => {
       if (!this.profile.medals.includes(id)) {
@@ -703,7 +680,6 @@ export class GameState {
     if (this.maxCombo >= 6) grantMedal('combo_6');
     if (this.elapsedSec <= 90) grantMedal('speedrun');
     if (this.difficulty === 'hard') grantMedal('hardcore_win');
-    if (duelWonNow) grantMedal('duel_victor');
     if (this.profile.totalSolved >= 10) grantMedal('syndicate_hunter');
 
     const nextRank = getRankInfo(this.profile.xp).current;
@@ -720,6 +696,8 @@ export class GameState {
       shieldUsed,
       streakMilestoneReward,
       duelWonNow,
+      seasonCompletedNow,
+      isFirstTimeDaily,
     };
 
     this.saveProfile();
@@ -733,10 +711,11 @@ export class GameState {
 
   buildShareText() {
     const rows = [];
-    for (let r = 0; r < 4; r++) {
+    const { cols, rows: rCount } = this.puzzle;
+    for (let r = 0; r < rCount; r++) {
       let line = '';
-      for (let c = 0; c < 4; c++) {
-        const idx = r * 4 + c;
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
         const card = this.puzzle.cards[idx];
         if (card.isMastermind) line += '◆ ';
         else line += card.isEvidence ? '■ ' : '□ ';
@@ -745,11 +724,16 @@ export class GameState {
     }
     const mmName = this.puzzle.cards[this.puzzle.mastermindIndex].name;
     const rank = getRankInfo(this.profile.xp).current.title;
-    const prefix = this.mode === 'night' ? `НОЧНОЕ ДЕЖУРСТВО #${this.caseNumber}` : `ДЕЛО #${this.caseNumber}`;
-    const diffTag = this.difficulty === 'hard' ? ' [ХАРДКОР]' : '';
+    const prefix =
+      this.mode === 'night'
+        ? `НОЧНОЕ ДЕЖУРСТВО #${this.caseNumber}`
+        : this.mode === 'campaign'
+          ? `СПЕЦОПЕРАЦИЯ`
+          : `ДЕЛО #${this.caseNumber}`;
+    const diffTag = this.difficulty === 'hard' ? ' [СЕКРЕТНЫЙ ПРОТОКОЛ]' : '';
 
     return [
-      `УЛИКА ДНЯ — ${prefix}${diffTag}`,
+      `УЛИКА ДНЯ — ${prefix}${diffTag} (${cols}×${rCount})`,
       `«${this.puzzle.scenario.title}»`,
       `Арестован: ${mmName} | Звание: ${rank}`,
       `Время: ${this.formatTime()} | Серия: ×${this.maxCombo}`,

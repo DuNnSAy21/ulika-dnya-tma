@@ -1,11 +1,12 @@
 // server/index.js
-// Единый лёгкий сервер + Telegram-бот для «УЛИКА ДНЯ» (Node.js 18+, без внешних npm-зависимостей).
+// Единый сервер + Telegram-бот для «УЛИКА ДНЯ» (Node.js 18+, без внешних npm-зависимостей).
 // Функции:
-// 1. Раздача статики Mini App (index.html, style.css, js/*, assets/*)
-// 2. Таблица лидеров (/api/leaderboard, /api/score) со сбалансированным рейтингом
-// 3. Рефералы (/api/referral) и подписки на пуши (/api/notifications)
-// 4. Реальные инвойсы Telegram Stars (XTR) через Bot API createInvoiceLink (/api/create-invoice)
-// 5. Telegram-бот (polling): /start, pre_checkout_query, successful_payment, ежедневная рассылка «Новое дело дня #N»
+// 1. Раздача статики Mini App
+// 2. Честная Таблица лидеров (/api/leaderboard, /api/score) — только реальные игроки!
+// 3. Серверная верификация рефералов (/api/referral + /api/profile/sync + /start ref_...)
+// 4. Атмосферные Telegram-уведомления: за 1 час до смены дела, при обновлении дела, напоминание при неактивности 2+ дня
+// 5. Ограниченные бонус-ссылки на мини-игры после 10+ пройденных дней (/api/bonus/roll, /api/bonus/claim)
+// 6. Реальные инвойсы Telegram Stars (XTR) через createInvoiceLink (/api/create-invoice)
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,7 +18,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DB_PATH = path.join(__dirname, 'data.json');
 
-// Загружаем .env при наличии
 const envPath = path.join(__dirname, '.env');
 if (fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
@@ -34,7 +34,9 @@ const BOT_USERNAME = process.env.BOT_USERNAME || 'ulikadnya_bot';
 const WEBAPP_URL = process.env.WEBAPP_URL || `http://localhost:${PORT}`;
 const ADSGRAM_BLOCK_ID = process.env.ADSGRAM_BLOCK_ID || '';
 
-// Каталог товаров Telegram Stars (XTR)
+// Дело #1 начинается с 11 декабря 2026 (синхронизировано с js/puzzleEngine.js)
+const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
+
 const STARS_ITEMS = {
   theme_midnight: { title: 'Стиль «Полуночный архив»', desc: 'Тёмно-синяя кожа и серебристая отделка', stars: 50 },
   theme_emerald: { title: 'Стиль «Изумрудный клуб»', desc: 'Сукно закрытого салона и латунь', stars: 75 },
@@ -58,25 +60,42 @@ const STARS_ITEMS = {
   pack_season_pass: { title: 'Пропуск «Сезон Синдиката»', desc: 'Золотая нить + Золотое тиснение + Архив + 5 Интуиции + 3 Щита', stars: 199 },
 };
 
+const BONUS_MINIGAMES_POOL = [
+  'wiretap_cipher',
+  'chemical_lab',
+  'lockpick_tumbler',
+  'crime_scene',
+  'uv_diary',
+  'radio_tap',
+  'fingerprint',
+];
+
 function getTodayCaseNumber(date = new Date()) {
-  const startUtc = Date.UTC(2026, 11, 1);
   const currentUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.max(1, Math.floor((currentUtc - startUtc) / 86400000) + 1);
+  return Math.max(1, Math.floor((currentUtc - GAME_EPOCH_UTC) / 86400000) + 1);
 }
 
-// Простое файловое хранилище JSON
 function loadDb() {
   try {
     if (fs.existsSync(DB_PATH)) {
-      return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+      const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+      return {
+        players: parsed.players || {},
+        lastBroadcastCase: parsed.lastBroadcastCase || getTodayCaseNumber(),
+        lastSoonAlertCase: parsed.lastSoonAlertCase || 0,
+        payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+        bonusLinks: parsed.bonusLinks || {},
+      };
     }
   } catch {
     // ignore corrupted file
   }
   return {
-    players: {}, // { [userId]: { userId, name, username, frame, xp, rating, streak, todayCase, todayRating, todayTimeSec, notificationsEnabled, referrals: [], referredBy } }
+    players: {},
     lastBroadcastCase: getTodayCaseNumber(),
+    lastSoonAlertCase: 0,
     payments: [],
+    bonusLinks: {},
   };
 }
 
@@ -89,7 +108,6 @@ function saveDb() {
   }
 }
 
-// Проверка подписи Telegram WebApp initData (HMAC-SHA256)
 function verifyInitData(initData) {
   if (!BOT_TOKEN || !initData) return null;
   try {
@@ -111,7 +129,6 @@ function verifyInitData(initData) {
   }
 }
 
-// Вызов Telegram Bot API
 async function tgApi(method, payload) {
   if (!BOT_TOKEN) return null;
   const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -126,44 +143,182 @@ async function tgApi(method, payload) {
   return data;
 }
 
-// Рассылка уведомления «Новое дело дня #N» всем подписчикам
+// 1) Депеша: вышло новое Дело дня #N (в 00:00)
 async function broadcastNewDailyCase(caseNumber) {
   if (!BOT_TOKEN) return;
   const subscribers = Object.values(db.players).filter((p) => p.notificationsEnabled && /^\d+$/.test(String(p.userId)));
-  console.log(`[Broadcast] Отправка Дела #${caseNumber} для ${subscribers.length} игроков...`);
+  console.log(`[Broadcast] Новое Дело #${caseNumber} -> ${subscribers.length} игроков`);
 
   for (const player of subscribers) {
     try {
       await tgApi('sendMessage', {
         chat_id: player.userId,
-        text: `<b>Новое Дело дня #${caseNumber} уже на столе!</b>\n\nРаспутай красную нить Синдиката, вычисли Главаря и удержи своё место в таблице лидеров.`,
+        text: `<b>ДЕПЕША ИЗ УЧАСТКА · ДЕЛО #${caseNumber}</b>\n\nНа следственный стол легло новое досье Синдиката, свежий кодовый сейф и новый Кроссворд дня.\n\nВычисли Главаря раньше остальных и закрепись в таблице лидеров!`,
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [[{ text: `Открыть Дело #${caseNumber}`, web_app: { url: WEBAPP_URL } }]],
         },
       });
     } catch {
-      // Игнорируем заблокировавших бота пользователей
+      // ignore blocked users
     }
   }
 }
 
-// Планировщик смены дня (проверяет раз в минуту)
-setInterval(() => {
+// 2) Депеша: за 1 час до обновления игры (23:00), тем кто ещё не закрыл сегодняшнее дело
+async function broadcastClosingSoon(caseNumber) {
+  if (!BOT_TOKEN) return;
+  const targets = Object.values(db.players).filter(
+    (p) => p.notificationsEnabled && /^\d+$/.test(String(p.userId)) && p.todayCase !== caseNumber
+  );
+  if (targets.length === 0) return;
+  console.log(`[Broadcast] Скоро обновление Дела #${caseNumber} -> ${targets.length} игроков`);
+
+  for (const player of targets) {
+    try {
+      await tgApi('sendMessage', {
+        chat_id: player.userId,
+        text: `<b>СРОЧНАЯ ТЕЛЕГРАММА · ОСТАЛСЯ 1 ЧАС</b>\n\nАрхив <b>Дела #${caseNumber}</b> закроется ровно в полночь. Успей выписать ордер на арест и сохранить свою серию расследований!`,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [[{ text: `Успеть закрыть Дело #${caseNumber}`, web_app: { url: WEBAPP_URL } }]],
+        },
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+// 3) Напоминание игрокам, которые не заходили 2+ дня (раз в 3 дня)
+async function sendInactivityReminders() {
+  if (!BOT_TOKEN) return;
+  const now = Date.now();
+  const TWO_DAYS = 48 * 3600 * 1000;
+  const THREE_DAYS = 72 * 3600 * 1000;
   const today = getTodayCaseNumber();
+
+  for (const player of Object.values(db.players)) {
+    if (!player.notificationsEnabled || !/^\d+$/.test(String(player.userId))) continue;
+    const lastSeen = player.lastSeenAt || 0;
+    const lastRemind = player.lastInactivityRemindAt || 0;
+    if (lastSeen > 0 && now - lastSeen >= TWO_DAYS && now - lastRemind >= THREE_DAYS) {
+      player.lastInactivityRemindAt = now;
+      saveDb();
+      try {
+        await tgApi('sendMessage', {
+          chat_id: player.userId,
+          text: `<b>ВЫЗОВ В КАБИНЕТ СЫЩИКА</b>\n\nПока стол пустовал, Синдикат успел провернуть новые аферы. Сегодня на столе <b>Дело #${today}</b>, свежий Кроссворд дня и новый контракт Кампании.\n\nВозвращайся к расследованию!`,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: 'Вернуться в участок', web_app: { url: WEBAPP_URL } }]],
+          },
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+// Планировщик уведомлений (проверка раз в минуту)
+setInterval(() => {
+  const now = new Date();
+  const today = getTodayCaseNumber(now);
+
   if (today > (db.lastBroadcastCase || 0)) {
     db.lastBroadcastCase = today;
     saveDb();
     broadcastNewDailyCase(today);
   }
+
+  // За 1 час до полуночи (в 23:00)
+  if (now.getHours() === 23 && (db.lastSoonAlertCase || 0) < today) {
+    db.lastSoonAlertCase = today;
+    saveDb();
+    broadcastClosingSoon(today);
+  }
+
+  // Днём в 18:00 проверяем неактивных игроков
+  if (now.getHours() === 18 && now.getMinutes() === 0) {
+    sendInactivityReminders();
+  }
 }, 60_000);
 
-// Polling Telegram-бота (обработка /start, Stars pre_checkout_query и successful_payment)
+// Регистрация реферала с проверкой на уникальность
+function processReferral(userId, userName, referrerId) {
+  if (!userId || !referrerId || userId === referrerId) {
+    return { ok: false, verified: false, reason: 'invalid_pair' };
+  }
+  const newcomer = db.players[userId] || {
+    userId,
+    name: String(userName || 'Детектив').slice(0, 32),
+    frame: 'brass',
+    xp: 0,
+    rating: 0,
+    streak: 0,
+    notificationsEnabled: true,
+    referrals: [],
+    referralNames: [],
+    pendingRefRewards: 0,
+    lastSeenAt: Date.now(),
+  };
+
+  if (newcomer.referredBy) {
+    return { ok: true, verified: false, reason: 'already_referred' };
+  }
+
+  newcomer.referredBy = referrerId;
+  db.players[userId] = newcomer;
+
+  const refPlayer = db.players[referrerId] || {
+    userId: referrerId,
+    name: 'Детектив',
+    frame: 'brass',
+    xp: 0,
+    rating: 0,
+    streak: 0,
+    notificationsEnabled: true,
+    referrals: [],
+    referralNames: [],
+    pendingRefRewards: 0,
+    lastSeenAt: Date.now(),
+  };
+  if (!Array.isArray(refPlayer.referrals)) refPlayer.referrals = [];
+  if (!Array.isArray(refPlayer.referralNames)) refPlayer.referralNames = [];
+
+  if (!refPlayer.referrals.includes(userId)) {
+    refPlayer.referrals.push(userId);
+    refPlayer.referralNames.push(newcomer.name);
+    refPlayer.pendingRefRewards = (refPlayer.pendingRefRewards || 0) + 1;
+    refPlayer.xp = (refPlayer.xp || 0) + 150;
+    db.players[referrerId] = refPlayer;
+    saveDb();
+
+    if (BOT_TOKEN && /^\d+$/.test(referrerId)) {
+      tgApi('sendMessage', {
+        chat_id: referrerId,
+        text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${newcomer.name}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
+        parse_mode: 'HTML',
+      });
+    }
+    return { ok: true, verified: true, referrerCount: refPlayer.referrals.length };
+  }
+
+  saveDb();
+  return { ok: true, verified: false, reason: 'duplicate' };
+}
+
+// Polling Telegram-бота
 let updateOffset = 0;
 async function pollBotUpdates() {
   if (!BOT_TOKEN) return;
   try {
-    const res = await tgApi('getUpdates', { offset: updateOffset, timeout: 20, allowed_updates: ['message', 'pre_checkout_query'] });
+    const res = await tgApi('getUpdates', {
+      offset: updateOffset,
+      timeout: 20,
+      allowed_updates: ['message', 'pre_checkout_query'],
+    });
     if (res?.ok && Array.isArray(res.result)) {
       for (const upd of res.result) {
         updateOffset = upd.update_id + 1;
@@ -187,9 +342,35 @@ async function pollBotUpdates() {
           saveDb();
         }
 
+        if (upd.message?.text?.startsWith('/testnotify')) {
+          const uid = String(upd.message.from.id);
+          const today = getTodayCaseNumber();
+          await tgApi('sendMessage', {
+            chat_id: uid,
+            text: `<b>[ТЕСТ] ДЕПЕША ИЗ УЧАСТКА · ДЕЛО #${today}</b>\n\nНа следственный стол легло новое досье Синдиката, свежий кодовый сейф и новый Кроссворд дня.`,
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [[{ text: `Открыть Дело #${today}`, web_app: { url: WEBAPP_URL } }]],
+            },
+          });
+          await tgApi('sendMessage', {
+            chat_id: uid,
+            text: `<b>[ТЕСТ] СРОЧНАЯ ТЕЛЕГРАММА · ОСТАЛСЯ 1 ЧАС</b>\n\nАрхив <b>Дела #${today}</b> закроется ровно в полночь. Успей выписать ордер на арест и сохранить серию!`,
+            parse_mode: 'HTML',
+          });
+          await tgApi('sendMessage', {
+            chat_id: uid,
+            text: `<b>[ТЕСТ] ВЫЗОВ В КАБИНЕТ СЫЩИКА</b>\n\nПока стол пустовал, Синдикат провернул новые аферы. Возвращайся к расследованию — тебя ждёт Дело #${today} и Кроссворд дня!`,
+            parse_mode: 'HTML',
+          });
+          continue;
+        }
+
         if (upd.message?.text?.startsWith('/start')) {
           const from = upd.message.from;
           const uid = String(from.id);
+          const payload = upd.message.text.split(/\s+/)[1] || '';
+
           if (!db.players[uid]) {
             db.players[uid] = {
               userId: uid,
@@ -201,23 +382,35 @@ async function pollBotUpdates() {
               streak: 0,
               notificationsEnabled: true,
               referrals: [],
+              referralNames: [],
+              pendingRefRewards: 0,
+              lastSeenAt: Date.now(),
             };
-            saveDb();
+          } else {
+            db.players[uid].lastSeenAt = Date.now();
           }
+
+          if (payload.startsWith('ref_')) {
+            const refId = payload.slice(4).trim();
+            processReferral(uid, from.first_name || 'Детектив', refId);
+          }
+
+          saveDb();
           const today = getTodayCaseNumber();
+          const targetUrl = payload ? `${WEBAPP_URL}?startapp=${encodeURIComponent(payload)}` : WEBAPP_URL;
           await tgApi('sendMessage', {
             chat_id: uid,
-            text: `Добро пожаловать в <b>«УЛИКУ ДНЯ»</b>!\n\nСегодня доступно <b>Дело #${today}</b>. Жми кнопку ниже, чтобы выйти на след Главаря и взломать ежедневный сейф.`,
+            text: `Добро пожаловать в <b>«УЛИКУ ДНЯ»</b>!\n\nСегодня на столе <b>Дело #${today}</b>. Распутай красную нить Синдиката, вычисли Главаря, взломай сейф и разгадай Кроссворд дня.`,
             parse_mode: 'HTML',
             reply_markup: {
-              inline_keyboard: [[{ text: `Начать Дело #${today}`, web_app: { url: WEBAPP_URL } }]],
+              inline_keyboard: [[{ text: `Открыть Дело #${today}`, web_app: { url: targetUrl } }]],
             },
           });
         }
       }
     }
   } catch {
-    // повторим через паузу
+    // retry after pause
   }
   setTimeout(pollBotUpdates, 1200);
 }
@@ -226,10 +419,9 @@ if (BOT_TOKEN) {
   console.log('[Bot] Запущен polling Telegram-бота...');
   pollBotUpdates();
 } else {
-  console.log('[Bot] BOT_TOKEN не задан — сервер работает в локальном режиме (API + статика).');
+  console.log('[Bot] BOT_TOKEN не задан — сервер работает в режиме API + статика.');
 }
 
-// Хелперы HTTP
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -294,7 +486,56 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // API: Таблица лидеров
+  // API: Синхронизация профиля (рефералы, награды, lastSeenAt)
+  if (url.pathname === '/api/profile/sync' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    if (!userId) {
+      sendJson(res, 400, { error: 'userId required' });
+      return;
+    }
+
+    const prev = db.players[userId] || {
+      userId,
+      name: String(verifiedUser?.first_name || body.name || 'Детектив').slice(0, 32),
+      username: verifiedUser?.username || body.username || '',
+      frame: body.frame || 'brass',
+      xp: Number(body.xp || 0),
+      rating: Number(body.rating || 0),
+      streak: Number(body.streak || 0),
+      daysSolved: Number(body.daysSolved || 0),
+      notificationsEnabled: true,
+      referrals: [],
+      referralNames: [],
+      pendingRefRewards: 0,
+    };
+
+    const pendingRewards = prev.pendingRefRewards || 0;
+    prev.pendingRefRewards = 0;
+    prev.lastSeenAt = Date.now();
+    if (body.name) prev.name = String(verifiedUser?.first_name || body.name).slice(0, 32);
+    if (body.frame) prev.frame = body.frame;
+    if (body.xp != null) prev.xp = Math.max(prev.xp || 0, Number(body.xp));
+    if (body.rating != null) prev.rating = Math.max(prev.rating || 0, Number(body.rating));
+    if (body.streak != null) prev.streak = Number(body.streak);
+    if (body.daysSolved != null) prev.daysSolved = Math.max(prev.daysSolved || 0, Number(body.daysSolved));
+
+    db.players[userId] = prev;
+    saveDb();
+
+    sendJson(res, 200, {
+      ok: true,
+      referralsCount: Array.isArray(prev.referrals) ? prev.referrals.length : 0,
+      referralNames: Array.isArray(prev.referralNames) ? prev.referralNames.slice(-10) : [],
+      pendingRefRewards: pendingRewards,
+      referredBy: prev.referredBy || null,
+      activeBonusLink: prev.activeBonusLink && prev.activeBonusLink.expiresAt > Date.now() ? prev.activeBonusLink : null,
+    });
+    return;
+  }
+
+  // API: Честная Таблица лидеров (ТОЛЬКО реальные игроки)
   if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
     const tab = url.searchParams.get('tab') || 'alltime';
     const caseNumber = Number(url.searchParams.get('caseNumber') || getTodayCaseNumber());
@@ -327,7 +568,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const prev = db.players[userId] || { userId, notificationsEnabled: true, referrals: [] };
+    const prev = db.players[userId] || { userId, notificationsEnabled: true, referrals: [], referralNames: [], pendingRefRewards: 0 };
     const today = getTodayCaseNumber();
     db.players[userId] = {
       ...prev,
@@ -338,43 +579,131 @@ const server = http.createServer(async (req, res) => {
       xp: Math.max(prev.xp || 0, Number(body.xp || 0)),
       rating: Math.max(prev.rating || 0, Number(body.rating || 0)),
       streak: Number(body.streak ?? prev.streak ?? 0),
+      daysSolved: Math.max(prev.daysSolved || 0, Number(body.daysSolved || 0)),
       todayCase: body.todayTimeSec != null ? today : prev.todayCase,
       todayTimeSec: body.todayTimeSec != null ? Number(body.todayTimeSec) : prev.todayTimeSec,
       todayRating: body.todayRating ? Number(body.todayRating) : prev.todayRating || 0,
+      lastSeenAt: Date.now(),
     };
     saveDb();
     sendJson(res, 200, { ok: true, player: db.players[userId] });
     return;
   }
 
-  // API: Регистрация реферала
+  // API: Регистрация и верификация реферала
   if (url.pathname === '/api/referral' && req.method === 'POST') {
     const body = await readBody(req);
-    const userId = String(body.userId || '');
-    const referrerId = String(body.referrerId || '');
-    if (userId && referrerId && userId !== referrerId) {
-      const refPlayer = db.players[referrerId] || { userId: referrerId, name: 'Детектив', referrals: [], rating: 0, xp: 0 };
-      if (!Array.isArray(refPlayer.referrals)) refPlayer.referrals = [];
-      if (!refPlayer.referrals.includes(userId)) {
-        refPlayer.referrals.push(userId);
-        refPlayer.xp = (refPlayer.xp || 0) + 150;
-        db.players[referrerId] = refPlayer;
-        saveDb();
-
-        if (BOT_TOKEN && /^\d+$/.test(referrerId)) {
-          tgApi('sendMessage', {
-            chat_id: referrerId,
-            text: `Твой друг <b>${String(body.name || 'Детектив')}</b> присоединился к «УЛИКЕ ДНЯ»!\nНаграда: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b>.`,
-            parse_mode: 'HTML',
-          });
-        }
-      }
+    const verifiedUser = verifyInitData(body.initData);
+    // Если BOT_TOKEN задан (продакшен), требуем подлинную подпись initData от Telegram!
+    if (BOT_TOKEN && !verifiedUser) {
+      sendJson(res, 403, { ok: false, verified: false, reason: 'invalid_signature' });
+      return;
     }
-    sendJson(res, 200, { ok: true });
+    const userId = String(verifiedUser?.id || body.userId || '');
+    const userName = verifiedUser?.first_name || body.name || 'Детектив';
+    const referrerId = String(body.referrerId || '');
+    const result = processReferral(userId, userName, referrerId);
+    sendJson(res, 200, result);
     return;
   }
 
-  // API: Подписка на ежедневные пуши
+  // API: Розыгрыш ограниченной бонус-ссылки после 10+ пройденных дней (п. 16)
+  if (url.pathname === '/api/bonus/roll' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    const daysSolved = Number(body.daysSolved || 0);
+    if (!userId || daysSolved < 10) {
+      sendJson(res, 200, { ok: true, granted: false });
+      return;
+    }
+
+    const player = db.players[userId] || { userId, name: 'Детектив', daysSolved };
+    const milestone = Math.floor(daysSolved / 10) * 10;
+    if ((player.lastBonusMilestone || 0) >= milestone) {
+      sendJson(res, 200, { ok: true, granted: false });
+      return;
+    }
+
+    player.lastBonusMilestone = milestone;
+    // Рандомно (~45% игроков, прошедших 10+ дней) получают секретную ссылку на мини-игру с увеличенной наградой
+    const wonDrop = Math.random() < 0.45;
+    if (!wonDrop) {
+      db.players[userId] = player;
+      saveDb();
+      sendJson(res, 200, { ok: true, granted: false });
+      return;
+    }
+
+    const token = crypto.randomBytes(5).toString('hex');
+    const gameType = BONUS_MINIGAMES_POOL[Math.floor(Math.random() * BONUS_MINIGAMES_POOL.length)];
+    const maxActivations = 3 + Math.floor(Math.random() * 3); // 3..5 активаций
+    const expiresAt = Date.now() + 24 * 3600 * 1000;
+    const linkObj = {
+      token,
+      gameType,
+      ownerId: userId,
+      maxActivations,
+      claimedBy: [],
+      expiresAt,
+      url: `https://t.me/${BOT_USERNAME}?startapp=bonus_${token}_${gameType}`,
+    };
+
+    db.bonusLinks[token] = linkObj;
+    player.activeBonusLink = { token, gameType, url: linkObj.url, maxActivations, expiresAt };
+    db.players[userId] = player;
+    saveDb();
+
+    if (BOT_TOKEN && /^\d+$/.test(userId)) {
+      tgApi('sendMessage', {
+        chat_id: userId,
+        text: `<b>СЕКРЕТНЫЙ ВЫЗОВ СИНДИКАТА (×3 НАГРАДА!)</b>\n\nЗа ${daysSolved} раскрытых дней тебе выпал ограниченный доступ к спец-экспертизе!\nЛимит активаций ссылки: <b>${maxActivations}</b> (действует 24 часа).\nМожешь пройти сам и поделиться с напарниками:\n${linkObj.url}`,
+        parse_mode: 'HTML',
+      });
+    }
+
+    sendJson(res, 200, { ok: true, granted: true, bonusLink: player.activeBonusLink });
+    return;
+  }
+
+  // API: Активация ограниченной бонус-ссылки
+  if (url.pathname === '/api/bonus/claim' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    const token = String(body.token || '').trim();
+    const link = db.bonusLinks[token];
+
+    if (!link) {
+      sendJson(res, 200, { ok: false, error: 'Секретная ссылка не найдена или недействительна' });
+      return;
+    }
+    if (Date.now() > link.expiresAt) {
+      sendJson(res, 200, { ok: false, error: 'Срок действия секретной ссылки истёк (24 ч)' });
+      return;
+    }
+    if (link.claimedBy.includes(userId)) {
+      sendJson(res, 200, { ok: false, error: 'Ты уже использовал эту секретную ссылку' });
+      return;
+    }
+    if (link.claimedBy.length >= link.maxActivations) {
+      sendJson(res, 200, { ok: false, error: `Лимит активаций исчерпан (${link.maxActivations}/${link.maxActivations})` });
+      return;
+    }
+
+    link.claimedBy.push(userId);
+    saveDb();
+    sendJson(res, 200, {
+      ok: true,
+      gameType: link.gameType,
+      remaining: link.maxActivations - link.claimedBy.length,
+      maxActivations: link.maxActivations,
+      rewardMultiplier: 3,
+    });
+    return;
+  }
+
+  // API: Подписка на пуши
   if (url.pathname === '/api/notifications' && req.method === 'POST') {
     const body = await readBody(req);
     const userId = String(body.userId || '');

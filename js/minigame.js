@@ -1,13 +1,20 @@
 // js/minigame.js
-// Две ежедневные детективные мини-игры:
-// 1) «Взлом сейфа Синдиката» — 4-значный латунный кодовый замок (5 попыток).
-// 2) «Блиц-допрос» — 5 быстрых логических улик за 30 секунд (Истина / Ложь).
+// Ежедневные испытания:
+// 1) «Взлом сейфа Синдиката» — 4-значный латунный замок (6 попыток, сохраняется при перезагрузке!).
+// 2) «Блиц-допрос» — 5 логических улик за 30 секунд (Истина / Ложь, исправлена логика и грамматика).
 
 import { mulberry32 } from './puzzleEngine.js';
 
 export const SAFE_MAX_ATTEMPTS = 6;
 export const BLITZ_TOTAL_QUESTIONS = 5;
 export const BLITZ_DURATION_SEC = 30;
+const SAFE_STORAGE_PREFIX = 'ulika_safe_v2_';
+
+function pluralClue(n) {
+  if (n === 1) return 'улика';
+  if (n >= 2 && n <= 4) return 'улики';
+  return 'улик';
+}
 
 export function generateDailySafeCode(caseNumber) {
   const rng = mulberry32(Math.imul(caseNumber, 7919) ^ 0x5AFE2026);
@@ -21,21 +28,55 @@ export function generateDailySafeCode(caseNumber) {
 
 export class SafeCrackerGame {
   constructor(caseNumber) {
-    this.reset(caseNumber);
+    this.reset(caseNumber, { restoreSaved: true });
   }
 
-  reset(caseNumber) {
+  reset(caseNumber, { restoreSaved = false } = {}) {
     this.caseNumber = caseNumber;
     this.secret = generateDailySafeCode(caseNumber);
     this.dial = [1, 2, 3, 4];
     this.attempts = [];
-    this.status = 'playing'; // 'playing' | 'won' | 'lost'
+    this.status = 'playing';
+
+    if (restoreSaved) {
+      try {
+        const raw = localStorage.getItem(SAFE_STORAGE_PREFIX + caseNumber);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && Array.isArray(saved.attempts) && Array.isArray(saved.dial)) {
+            this.attempts = saved.attempts;
+            this.dial = saved.dial.slice(0, 4);
+            this.status = saved.status || 'playing';
+          }
+        }
+      } catch {
+        // noop
+      }
+    } else {
+      this._save();
+    }
+  }
+
+  _save() {
+    try {
+      localStorage.setItem(
+        SAFE_STORAGE_PREFIX + this.caseNumber,
+        JSON.stringify({
+          attempts: this.attempts,
+          dial: this.dial,
+          status: this.status,
+        })
+      );
+    } catch {
+      // noop
+    }
   }
 
   stepDial(slotIdx, delta) {
     if (this.status !== 'playing') return;
     if (slotIdx < 0 || slotIdx > 3) return;
     this.dial[slotIdx] = (this.dial[slotIdx] + delta + 10) % 10;
+    this._save();
   }
 
   submitGuess() {
@@ -48,11 +89,6 @@ export class SafeCrackerGame {
     let exact = 0;
     let misplaced = 0;
 
-    // Так как все 4 цифры и в секрете, и в попытке строго уникальны,
-    // проверка каждой позиции полностью однозначна:
-    // exact (зелёный) — цифра стоит на своём месте;
-    // misplaced (жёлтый) — цифра есть в коде, но в другой ячейке;
-    // absent (серый) — цифры нет в коде.
     for (let i = 0; i < 4; i++) {
       if (guess[i] === this.secret[i]) {
         marks[i] = 'exact';
@@ -67,13 +103,10 @@ export class SafeCrackerGame {
     this.attempts.push(record);
     if (exact === 4) this.status = 'won';
     else if (this.attempts.length >= SAFE_MAX_ATTEMPTS) this.status = 'lost';
+    this._save();
     return { record, status: this.status, attemptsLeft: SAFE_MAX_ATTEMPTS - this.attempts.length };
   }
 
-  /**
-   * Возвращает статус каждой цифры 0..9 по истории попыток:
-   * 'exact' | 'misplaced' | 'absent' | 'unknown'
-   */
   getDigitStatuses() {
     const map = {};
     for (let d = 0; d <= 9; d++) map[d] = 'unknown';
@@ -82,29 +115,20 @@ export class SafeCrackerGame {
       for (let i = 0; i < 4; i++) {
         const d = att.guess[i];
         const m = marks[i] || 'absent';
-        if (m === 'exact') {
-          map[d] = 'exact';
-        } else if (m === 'misplaced' && map[d] !== 'exact') {
-          map[d] = 'misplaced';
-        } else if (m === 'absent' && map[d] === 'unknown') {
-          map[d] = 'absent';
-        }
+        if (m === 'exact') map[d] = 'exact';
+        else if (m === 'misplaced' && map[d] !== 'exact') map[d] = 'misplaced';
+        else if (m === 'absent' && map[d] === 'unknown') map[d] = 'absent';
       }
     }
     return map;
   }
 
-  /**
-   * Возвращает массив из 4 ячеек: подтверждённая (зелёная) цифра или null.
-   */
   getSolvedSlots() {
     const solved = [null, null, null, null];
     for (const att of this.attempts) {
       const marks = att.marks || [];
       for (let i = 0; i < 4; i++) {
-        if (marks[i] === 'exact') {
-          solved[i] = att.guess[i];
-        }
+        if (marks[i] === 'exact') solved[i] = att.guess[i];
       }
     }
     return solved;
@@ -130,37 +154,38 @@ function buildBlitzQuestion(rng) {
     };
   }
   if (kind === 1) {
-    const rowTotal = 1 + Math.floor(rng() * 3); // 1..3
-    const found = Math.floor(rng() * (rowTotal + 1));
-    const remCells = 4 - (found + 1); // 1 cell already known clean
-    const remEv = rowTotal - found;
+    const total = 1 + Math.floor(rng() * 3); // 1..3
+    const found = Math.floor(rng() * (total + 1));
+    const remEv = total - found;
     const claimZero = rng() > 0.5;
     if (claimZero) {
       return {
-        prompt: `В ряду из 4 карт ровно ${rowTotal} улик(и). Уже открыты ${found} улик(и) и 1 чистая. Среди оставшихся ${remCells} карт точно НЕТ улик?`,
+        prompt: `В деле на 4 карты ровно ${total} ${pluralClue(total)}. Уже найдено ${found} ${pluralClue(found)} и 1 чистая карта. Верно ли, что среди закрытых карт больше НЕТ улик?`,
         answer: remEv === 0,
       };
     }
+    const fakeRem = rng() > 0.5 ? remEv : (remEv + 1);
     return {
-      prompt: `В ряду ровно ${rowTotal} улик(и). Открыто ${found} улик(и). Значит среди закрытых карт ещё ровно ${remEv} улик(и)?`,
-      answer: true,
+      prompt: `В группе из 4 карт ровно ${total} ${pluralClue(total)}. Уже раскрыто ${found} ${pluralClue(found)}. Верно ли, что среди закрытых осталось ровно ${fakeRem} ${pluralClue(fakeRem)}?`,
+      answer: fakeRem === remEv,
     };
   }
   if (kind === 2) {
     const aEv = rng() > 0.5;
     const claimB = rng() > 0.5;
-    // Импликация: Если A — улика, то B — улика.
     return {
       prompt: `Правило: «Если ${n1} — улика, то и ${n2} — улика». Известно, что ${n1} — ${aEv ? 'УЛИКА' : 'ЧИСТ'}. Следует ли отсюда со 100% гарантией, что ${n2} — ${claimB ? 'УЛИКА' : 'ЧИСТ'}?`,
       answer: aEv && claimB,
     };
   }
-  const cnt = 1 + Math.floor(rng() * 3);
-  const evenClaim = rng() > 0.5;
+  const cnt = 1 + Math.floor(rng() * 3); // 1, 2, 3
   const isEven = cnt % 2 === 0;
+  const claimMore = rng() > 0.5;
   return {
-    prompt: `В секторе 2×2 найдено ${cnt} улик(и), а всего их там чётное число. Значит в секторе ещё осталась хотя бы 1 скрытая улика?`,
-    answer: evenClaim ? !isEven : !isEven,
+    prompt: claimMore
+      ? `В секторе 2×2 найдено ${cnt} ${pluralClue(cnt)}, а всего их там чётное число. Верно ли, что в секторе ещё точно осталась хотя бы 1 скрытая улика?`
+      : `В секторе 2×2 найдено ${cnt} ${pluralClue(cnt)}, а всего их там нечётное число. Верно ли, что в секторе ещё точно осталась хотя бы 1 скрытая улика?`,
+    answer: claimMore ? !isEven : isEven,
   };
 }
 
@@ -176,7 +201,7 @@ export class BlitzInterrogationGame {
     this.index = 0;
     this.correct = 0;
     this.timeLeft = BLITZ_DURATION_SEC;
-    this.status = 'idle'; // 'idle' | 'playing' | 'won' | 'lost'
+    this.status = 'idle';
   }
 
   start() {

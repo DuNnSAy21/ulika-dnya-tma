@@ -8,6 +8,7 @@ import { NoirCanvas } from './art.js';
 import { monetization } from './monetization.js';
 import { social } from './social.js';
 import { SafeCrackerGame, BlitzInterrogationGame } from './minigame.js';
+import { CrosswordGame } from './crossword.js';
 import { shouldTriggerCardMinigame, launchCardMinigame } from './cardMinigames.js';
 import { getDeducibleCells, getHintCell, getMsUntilNextCase, pickReserveCharacter } from './puzzleEngine.js';
 import { GameState, MAX_AD_HINTS, THEMES_CATALOG } from './state.js';
@@ -20,6 +21,7 @@ class UlikaDnyaApp {
     this.canvas = new NoirCanvas(document.getElementById('noir-canvas'));
     this.safeGame = new SafeCrackerGame(this.state.todayCase);
     this.blitzGame = new BlitzInterrogationGame(this.state.todayCase);
+    this.crosswordGame = new CrosswordGame(this.state.todayCase);
     this.blitzTimerId = null;
     this.timerId = null;
     this.highlightTimer = null;
@@ -28,14 +30,18 @@ class UlikaDnyaApp {
     this.currentShopTab = 'themes';
     this.currentMiniTab = 'safe';
     this.currentArchiveTab = 'campaign';
+    this.closingSoonNotified = false;
   }
 
   async init() {
     tma.init();
+    this.ui.setSplashProgress(25, 'Подключаем архив участка...');
+
     await Promise.all([
       this.state.loadProfile(),
       monetization.syncServerConfig(),
     ]);
+    this.ui.setSplashProgress(55, 'Сверяем личное дело сыщика...');
 
     audio.setMuted(this.state.profile.muted);
     tma.setHapticsEnabled(this.state.profile.hapticsEnabled !== false);
@@ -46,28 +52,81 @@ class UlikaDnyaApp {
 
     this.bindEvents();
 
-    // Обработка deep-link параметров Telegram (реферал или вызов на дуэль)
+    // Синхронизация с сервером (реальные рефералы, накопившиеся награды, бонус-ссылки)
+    const syncRes = await social.syncProfile(this.state);
+    if (syncRes?.ok) {
+      this.state.profile.referralsCount = syncRes.referralsCount || this.state.profile.referralsCount || 0;
+      if (Array.isArray(syncRes.referralNames)) {
+        this.state.profile.referralNames = syncRes.referralNames;
+      }
+      if (syncRes.activeBonusLink) {
+        this.state.profile.pendingBonusLink = syncRes.activeBonusLink;
+      }
+      if (this.state.profile.referralsCount >= 3 && !this.state.profile.ownedFrames.includes('agency_chief')) {
+        this.state.profile.ownedFrames.push('agency_chief');
+      }
+      if (syncRes.pendingRefRewards > 0) {
+        const k = syncRes.pendingRefRewards;
+        this.state.profile.xp += 150 * k;
+        this.state.profile.streakShields += k;
+        this.state.profile.insightTokens += 2 * k;
+        setTimeout(() => {
+          this.ui.showToast(`Прибыло напарников: +${k}! Награда: +${150 * k} XP, +${k} Щит, +${2 * k} Интуиции`);
+        }, 1200);
+      }
+      await this.state.saveProfile();
+    }
+
+    this.ui.setSplashProgress(82, 'Раскладываем улики на столе...');
+
+    // Обработка deep-link параметров Telegram (реферал, дуэль или секретная бонус-ссылка)
     const startAction = tma.parseStartParam();
     let initialCase = this.state.todayCase;
 
     if (startAction?.type === 'referral' && !this.state.profile.referredBy) {
-      this.state.profile.referredBy = startAction.referrerId;
-      this.state.profile.xp += 100;
-      this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 1;
-      await this.state.saveProfile();
-      social.registerReferral(startAction.referrerId);
-      setTimeout(() => {
-        this.ui.showToast('Приглашение принято! Бонус: +100 XP и +1 Жетон Интуиции');
-      }, 650);
+      const refRes = await social.registerReferral(startAction.referrerId);
+      if (refRes?.verified || refRes?.reason === 'offline') {
+        this.state.profile.referredBy = startAction.referrerId;
+        this.state.profile.xp += 100;
+        this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 1;
+        await this.state.saveProfile();
+        setTimeout(() => {
+          this.ui.showToast('Приглашение подтверждено! Бонус: +100 XP и +1 Жетон Интуиции');
+        }, 900);
+      }
     } else if (startAction?.type === 'challenge') {
       this.state.activeChallenge = startAction;
       initialCase = Math.max(1, Math.min(this.state.todayCase, startAction.caseNumber));
       setTimeout(() => {
         this.ui.showToast(`Вызов от ${startAction.challengerName}: побей ${this.state.formatTime(startAction.targetTimeSec)}!`);
-      }, 650);
+      }, 900);
+    } else if (startAction?.type === 'bonus_minigame') {
+      setTimeout(() => this.handleClaimBonusLink(startAction.token, startAction.gameType), 900);
     }
 
     this.startCase(initialCase, 'daily', this.state.difficulty, { resumeIfSaved: !this.state.activeChallenge });
+
+    // Плавное снятие сплеш-экрана после рендера и загрузки шрифтов
+    this.ui.setSplashProgress(100, `Дело #${initialCase} готово!`);
+    const waitFonts = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 450))]) : Promise.resolve();
+    await waitFonts;
+    setTimeout(() => {
+      this.ui.dismissSplash();
+      this._showContextualDispatch();
+    }, 320);
+  }
+
+  _showContextualDispatch() {
+    if (this.state.returningAfterBreakDays >= 2) {
+      this.ui.showToast(`С возвращением в участок! Тебя ждало новое Дело #${this.state.todayCase} и Кроссворд дня.`);
+      return;
+    }
+    const msLeft = getMsUntilNextCase();
+    if (msLeft > 0 && msLeft <= 3600 * 1000 && !this.state.profile.solvedCases[this.state.todayCase]) {
+      this.closingSoonNotified = true;
+      const mins = Math.max(1, Math.ceil(msLeft / 60000));
+      this.ui.showToast(`Депеша: до смены Дела дня осталось ${mins} мин. Успей закрыть серию!`);
+    }
   }
 
   applyTheme(themeId) {
@@ -95,11 +154,21 @@ class UlikaDnyaApp {
   startTimer() {
     this.stopTimer();
     this.timerId = setInterval(() => {
-      // Проверка смены дня в полночь + обновление обратного отсчёта
+      // Проверка смены дня в полночь (24ч) + депеша за 1 час до обновления
       if (this.state.refreshTodayCase()) {
-        this.safeGame.reset(this.state.todayCase);
+        this.safeGame.reset(this.state.todayCase, { restoreSaved: true });
+        this.blitzGame.reset(this.state.todayCase);
+        this.crosswordGame.loadOrReset(this.state.todayCase);
+        this.closingSoonNotified = false;
         this.ui.renderBottomBar(this.state);
-        this.ui.showToast(`Вышло новое Дело дня #${this.state.todayCase}!`);
+        this.ui.showToast(`Депеша: на стол легло новое Дело дня #${this.state.todayCase}!`);
+      } else if (
+        !this.closingSoonNotified &&
+        getMsUntilNextCase() <= 3600 * 1000 &&
+        !this.state.profile.solvedCases[this.state.todayCase]
+      ) {
+        this.closingSoonNotified = true;
+        this.ui.showToast(`Скоро обновление! До закрытия Дела #${this.state.todayCase} остался меньше часа.`);
       }
       if (this.ui.el.winModal?.open) {
         this.ui.renderNextCountdown(getMsUntilNextCase());
@@ -198,7 +267,7 @@ class UlikaDnyaApp {
       audio.playTypewriter();
       tma.haptic('select');
       const nextDiff = this.state.difficulty === 'hard' ? 'standard' : 'hard';
-      this.startCase(this.state.caseNumber, this.state.mode, nextDiff, { resumeIfSaved: false });
+      this.startCase(this.state.caseNumber, this.state.mode, nextDiff, { resumeIfSaved: true });
       this.ui.syncSettingsModal(this.state);
       this.ui.showToast(
         nextDiff === 'hard'
@@ -223,13 +292,13 @@ class UlikaDnyaApp {
       this.ui.showToast('Расследование начато заново');
     });
 
-    // Хардкор-режим («Секретный протокол»)
+    // Хардкор-режим («Секретный протокол») — карточки НЕ перетасовываются, прогресс сохраняется!
     this.ui.el.btnHardcore.addEventListener('click', () => {
       if (this.busy) return;
       audio.playTypewriter();
       tma.haptic('select');
       const nextDiff = this.state.difficulty === 'hard' ? 'standard' : 'hard';
-      this.startCase(this.state.caseNumber, this.state.mode, nextDiff, { resumeIfSaved: false });
+      this.startCase(this.state.caseNumber, this.state.mode, nextDiff, { resumeIfSaved: true });
       this.ui.showToast(
         nextDiff === 'hard'
           ? 'Секретный протокол: сложнее улики, 2 жизни, +40% к рейтингу!'
@@ -282,8 +351,9 @@ class UlikaDnyaApp {
       this.ui.showToast(`Ночная смена · Дело #${this.state.profile.nightCaseNumber}`);
     });
 
-    // Реферальная кнопка в Карьере
+    // Реферальная кнопка и секретная бонус-ссылка в Карьере
     this.ui.el.btnInviteFriend.addEventListener('click', () => this.handleInviteFriend());
+    this.ui.el.btnShareBonusLink?.addEventListener('click', () => this.handleShareBonusLink());
 
     // Архив дел
     this.ui.el.btnArchive.addEventListener('click', () => {
@@ -326,16 +396,20 @@ class UlikaDnyaApp {
     this.ui.el.archTabCampaign?.addEventListener('click', () => this.openArchive('campaign'));
     this.ui.el.archTabDaily?.addEventListener('click', () => this.openArchive('daily'));
 
-    // Мини-игры: Сейф + Блиц-допрос + Экспертизы
+    // Мини-игры: Сейф + Блиц-допрос + Кроссворд дня
     this.ui.el.miniTabSafe?.addEventListener('click', () => this.switchMiniTab('safe'));
     this.ui.el.miniTabBlitz?.addEventListener('click', () => this.switchMiniTab('blitz'));
-    this.ui.el.miniTabForensic?.addEventListener('click', () => this.switchMiniTab('forensic'));
-    this.ui.el.forensicGrid?.querySelectorAll('.forensic-tile').forEach((tile) => {
-      tile.addEventListener('click', () => {
-        const cmgType = tile.dataset.cmg;
-        if (!cmgType) return;
-        this.launchStandaloneForensic(cmgType);
-      });
+    this.ui.el.miniTabCrossword?.addEventListener('click', () => this.switchMiniTab('crossword'));
+    this.ui.el.btnCwHint?.addEventListener('click', () => this.handleCrosswordHint());
+    window.addEventListener('keydown', (e) => {
+      if (!this.ui.el.safeModal?.open || this.currentMiniTab !== 'crossword') return;
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        this._onCrosswordBackspace();
+      } else if (/^[а-яА-ЯёЁ]$/.test(e.key)) {
+        e.preventDefault();
+        this._onCrosswordInput(e.key);
+      }
     });
     this.ui.el.btnSafeSubmit.addEventListener('click', () => this.handleSafeSubmit());
     this.ui.el.btnSafeRetryAd.addEventListener('click', () => this.handleSafeRetryAd());
@@ -411,13 +485,7 @@ class UlikaDnyaApp {
       return;
     }
 
-    const deducible = getDeducibleCells(
-      this.state.revealed,
-      this.state.puzzle.clues,
-      this.state.puzzle.solutionMask,
-      this.state.expansionActive,
-      this.state.puzzle.expansionMask
-    );
+    const deducible = getDeducibleCells(this.state.revealed, this.state.puzzle);
 
     if (deducible.size > 0 && !deducible.has(index)) {
       audio.playError();
@@ -619,30 +687,6 @@ class UlikaDnyaApp {
     const burstColor = card.isEvidence ? '#EF4444' : '#10B981';
     this.canvas.burst(center.x, center.y, burstColor, 20);
 
-    // ДИНАМИЧЕСКОЕ СОБЫТИЕ ПОСРЕДИ ДЕЛА: 4×4 -> 4×5 «Подкрепление Синдиката»!
-    if (
-      this.state.puzzle.hasExpansion &&
-      !this.state.expansionActive &&
-      this.state.revealed.size >= this.state.puzzle.expansionTriggerAt
-    ) {
-      this.state.expansionActive = true;
-      const expStart = this.state.puzzle.expansionStartCell;
-      if (expStart !== null && expStart !== undefined) {
-        this.state.revealed.add(expStart);
-        this.state.inspectedCell = expStart;
-      }
-      this.state.statusMessage = 'ЭКСТРЕННОЕ ДОСЬЕ! Синдикат выложил 4 новые карточки в 5-м ряду!';
-      this.state.statusTone = 'warning';
-      this.state.saveSession();
-
-      this.ui.appendExpansionRow(this.state, (i) => this.handleCardClick(i));
-      audio.playArrestPhase();
-      tma.haptic('impact');
-      this.canvas.burst(window.innerWidth * 0.5, window.innerHeight * 0.72, '#F5C968', 32);
-      this.ui.showToast('ЭКСТРЕННОЕ ДОСЬЕ: появился 5-й ряд улик!');
-      return;
-    }
-
     const totalTarget = this.state.getTotalTargetCells();
     const nextTraitsCount = this.state.getUnlockedMastermindTraits().length;
     if (nextTraitsCount > prevTraitsCount && this.state.revealed.size < totalTarget) {
@@ -681,8 +725,20 @@ class UlikaDnyaApp {
       this.state.selectedCell = null;
       this.state.statusMessage = null;
 
-      // Отправляем результат на сервер для таблицы лидеров
+      // Отправляем результат на сервер для таблицы лидеров и проверяем бонус-розыгрыш (10+ дней!)
       social.submitScore(this.state);
+      const daysSolved = Object.keys(this.state.profile.solvedCases || {}).length;
+      if (daysSolved >= 10 && this.state.mode === 'daily') {
+        social.rollBonusLink(this.state).then((res) => {
+          if (res?.granted && res.bonusLink) {
+            this.state.profile.pendingBonusLink = res.bonusLink;
+            this.state.saveProfile();
+            setTimeout(() => {
+              this.ui.showToast(`СЕКРЕТНЫЙ ВЫЗОВ! За ${daysSolved} дней тебе выпала ×3 бонус-ссылка в «Удостоверении»!`);
+            }, 1600);
+          }
+        });
+      }
 
       audio.playArrestStamp();
       tma.haptic('success');
@@ -722,13 +778,7 @@ class UlikaDnyaApp {
     }
     if (this.state.status !== 'playing') return;
 
-    const hint = getHintCell(
-      this.state.revealed,
-      this.state.puzzle.clues,
-      this.state.puzzle.solutionMask,
-      this.state.expansionActive,
-      this.state.puzzle.expansionMask
-    );
+    const hint = getHintCell(this.state.revealed, this.state.puzzle);
     if (!hint) return;
 
     // 1. Бесплатная Вспышка Интуиции (за комбо или из инвентаря Жетонов)
@@ -777,7 +827,7 @@ class UlikaDnyaApp {
     this.busy = false;
 
     if (!adRes.rewarded) {
-      this.ui.showToast('Просмотр рекламы не завершён');
+      this.ui.showToast(adRes.message || 'Просмотр рекламы не завершён');
       return;
     }
 
@@ -808,7 +858,7 @@ class UlikaDnyaApp {
     this.busy = false;
 
     if (!adRes.rewarded) {
-      this.ui.showToast('Просмотр рекламы не завершён');
+      this.ui.showToast(adRes.message || 'Просмотр рекламы не завершён');
       return;
     }
 
@@ -838,19 +888,22 @@ class UlikaDnyaApp {
     this.ui.renderLeaderboard(entries, tab, selfId, (sec) => this.state.formatTime(sec));
   }
 
-  /* ==================== МИНИ-ИГРЫ: «ВЗЛОМ СЕЙФА» + «БЛИЦ-ДОПРОС» ==================== */
+  /* ==================== МИНИ-ИГРЫ: «ВЗЛОМ СЕЙФА» + «БЛИЦ-ДОПРОС» + «КРОССВОРД ДНЯ» ==================== */
   openSafeMiniGame() {
     if (this.safeGame.caseNumber !== this.state.todayCase) {
-      this.safeGame.reset(this.state.todayCase);
+      this.safeGame.reset(this.state.todayCase, { restoreSaved: true });
     }
     if (this.blitzGame.caseNumber !== this.state.todayCase) {
       this.blitzGame.reset(this.state.todayCase);
+    }
+    if (this.crosswordGame.caseNumber !== this.state.todayCase) {
+      this.crosswordGame.loadOrReset(this.state.todayCase);
     }
     audio.playTypewriter();
     tma.haptic('select');
     this.ui.setMiniGameTab(this.currentMiniTab);
     this.ui.renderBlitzModal(this.blitzGame, this.state);
-    this.ui.renderForensicTab(this.state);
+    this._renderCrossword();
     this.ui.openSafeModal(this.safeGame, this.state, (slot, delta) => {
       this._onSafeDial(slot, delta);
     });
@@ -863,49 +916,107 @@ class UlikaDnyaApp {
     tma.haptic('select');
     this.ui.setMiniGameTab(tab);
     this.ui.renderBlitzModal(this.blitzGame, this.state);
-    this.ui.renderForensicTab(this.state);
+    if (tab === 'crossword') this._renderCrossword();
   }
 
-  launchStandaloneForensic(cmgType) {
-    this.ui.closeSafeModal();
-    setTimeout(() => {
-      launchCardMinigame({
-        card: { id: 'dossier', name: 'Испытание дня', kind: 'item' },
-        isEvidence: true,
-        forceType: cmgType,
-        standalone: true,
-        audio,
-        haptic: (k) => tma.haptic(k),
-        onWin: () => {
-          this.state.profile.cardMinigamesWon = (this.state.profile.cardMinigamesWon || 0) + 1;
-          const isFirstToday = this.state.profile.forensicTrialCase !== this.state.todayCase;
-          if (isFirstToday) {
-            this.state.profile.forensicTrialCase = this.state.todayCase;
-            this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 1;
-            this.state.profile.xp = (this.state.profile.xp || 0) + 50;
-          } else {
-            this.state.profile.xp = (this.state.profile.xp || 0) + 10;
-          }
-          if (
-            this.state.profile.cardMinigamesWon >= 5 &&
-            !this.state.profile.medals.includes('forensic_expert')
-          ) {
-            this.state.profile.medals.push('forensic_expert');
-          }
-          this.state.saveProfile();
-          this.ui.renderBottomBar(this.state);
-          this.canvas.burst(window.innerWidth / 2, window.innerHeight * 0.45, '#EBC878', 28);
-          this.ui.showToast(
-            isFirstToday
-              ? 'Экспертиза дня пройдена! +1 Жетон Интуиции и +50 XP'
-              : 'Экспертиза пройдена! +10 XP (зачтено в профиль)'
-          );
-        },
-        onLose: (reason) => {
-          this.ui.showToast(`${reason} Попробуй снова в «Испытаниях»!`);
-        },
-      });
-    }, 180);
+  _renderCrossword() {
+    this.ui.renderCrosswordModal(this.crosswordGame, {
+      onSelectCell: (r, c) => {
+        this.crosswordGame.selectCell(r, c);
+        audio.playTypewriter();
+        tma.haptic('select');
+        this._renderCrossword();
+      },
+      onInputChar: (ch) => this._onCrosswordInput(ch),
+      onBackspace: () => this._onCrosswordBackspace(),
+    });
+  }
+
+  _onCrosswordInput(ch) {
+    const res = this.crosswordGame.inputLetter(ch);
+    if (!res.changed) return;
+    audio.playTypewriter();
+    tma.haptic('select');
+    if (res.solvedNow) {
+      this._finishCrosswordWin();
+    }
+    this._renderCrossword();
+  }
+
+  _onCrosswordBackspace() {
+    this.crosswordGame.backspace();
+    audio.playTypewriter();
+    this._renderCrossword();
+  }
+
+  handleCrosswordHint() {
+    const res = this.crosswordGame.revealHintCell();
+    if (!res.ok) return;
+    audio.playInsightReady();
+    tma.haptic('success');
+    if (res.solvedNow) this._finishCrosswordWin();
+    this._renderCrossword();
+  }
+
+  _finishCrosswordWin() {
+    const firstToday = this.state.profile.crosswordSolvedCase !== this.state.todayCase;
+    if (firstToday) {
+      this.state.profile.crosswordSolvedCase = this.state.todayCase;
+      this.state.profile.crosswordTotal = (this.state.profile.crosswordTotal || 0) + 1;
+      this.state.profile.xp += 120;
+      this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 2;
+      this.state.profile.streakShields = (this.state.profile.streakShields || 0) + 1;
+      if (!this.state.profile.medals.includes('crossword_master')) {
+        this.state.profile.medals.push('crossword_master');
+      }
+      this.state.saveProfile();
+      this.ui.renderBottomBar(this.state);
+      audio.playVictory();
+      tma.haptic('success');
+      this.canvas.burst(window.innerWidth / 2, window.innerHeight * 0.45, '#F5C968', 36);
+      this.ui.showToast('Кроссворд дня разгадан! +120 XP, +2 Интуиции и +1 Щит серии!');
+    }
+  }
+
+  async handleClaimBonusLink(token, fallbackGameType) {
+    const res = await social.claimBonusLink(token);
+    if (!res?.ok) {
+      this.ui.showToast(res?.error || 'Секретная ссылка недоступна');
+      return;
+    }
+    const gameType = res.gameType || fallbackGameType;
+    this.ui.showToast(`Секретный вызов принят! Осталось активаций: ${res.remaining}/${res.maxActivations}`);
+    launchCardMinigame({
+      card: { id: 'dossier', name: 'Секретный вызов ×3', kind: 'item' },
+      isEvidence: true,
+      forceType: gameType,
+      standalone: true,
+      audio,
+      haptic: (k) => tma.haptic(k),
+      onWin: () => {
+        this.state.profile.cardMinigamesWon = (this.state.profile.cardMinigamesWon || 0) + 1;
+        this.state.profile.xp += 150;
+        this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 2;
+        this.state.profile.streakShields = (this.state.profile.streakShields || 0) + 1;
+        this.state.saveProfile();
+        this.ui.renderBottomBar(this.state);
+        this.canvas.burst(window.innerWidth / 2, window.innerHeight * 0.45, '#F5C968', 40);
+        this.ui.showToast('Секретный вызов пройден! ×3 Награда: +150 XP, +2 Интуиции, +1 Щит!');
+      },
+      onLose: (reason) => {
+        this.ui.showToast(`${reason} Попытка секретного вызова завершена.`);
+      },
+    });
+  }
+
+  async handleShareBonusLink() {
+    const bl = this.state.profile.pendingBonusLink;
+    if (!bl || !bl.url) return;
+    audio.playTypewriter();
+    tma.haptic('select');
+    const text = `Секретный вызов Синдиката в «УЛИКЕ ДНЯ»! Пройди спец-экспертизу с ×3 наградой (+150 XP, +2 Интуиции, +1 Щит). Лимит активаций ограничен (${bl.maxActivations})!`;
+    const res = await tma.shareResult(text, bl.url);
+    this.ui.showToast(res.method === 'clipboard' ? 'Бонус-ссылка скопирована!' : 'Отправляем бонус-ссылку в Telegram');
   }
 
   stopBlitzTimer() {
@@ -1030,7 +1141,7 @@ class UlikaDnyaApp {
     const adRes = await monetization.showRewardedAd('Дополнительный набор отмычек для сейфа');
     this.busy = false;
     if (!adRes.rewarded) {
-      this.ui.showToast('Просмотр рекламы не завершён');
+      this.ui.showToast(adRes.message || 'Просмотр рекламы не завершён');
       return;
     }
     this.state.profile.safeAdUsedCase = this.state.todayCase;
@@ -1216,7 +1327,10 @@ class UlikaDnyaApp {
     });
     this.busy = false;
 
-    if (!res.paid) return;
+    if (!res.paid) {
+      if (res.message) this.ui.showToast(res.message);
+      return;
+    }
 
     if (pack.id === 'pack_shields') {
       this.state.profile.streakShields = (this.state.profile.streakShields || 0) + 2;
@@ -1351,6 +1465,8 @@ class UlikaDnyaApp {
       } else {
         this.openArchive();
       }
+    } else if (res.message) {
+      this.ui.showToast(res.message);
     }
   }
 }

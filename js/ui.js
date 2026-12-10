@@ -12,7 +12,6 @@ import {
   STAMPS_CATALOG,
   getRankInfo,
 } from './state.js';
-import { CAMPAIGN_LEVELS } from './puzzleEngine.js';
 import { SAFE_MAX_ATTEMPTS } from './minigame.js';
 
 let supportsDisplayTransition;
@@ -56,6 +55,9 @@ export class GameUI {
   constructor() {
     this.el = {
       app: document.getElementById('app'),
+      splash: document.getElementById('app-splash'),
+      splashBarFill: document.getElementById('splash-bar-fill'),
+      splashStatus: document.getElementById('splash-status'),
       caseNum: document.getElementById('hud-case-num'),
       timer: document.getElementById('hud-timer'),
       lives: document.getElementById('hud-lives'),
@@ -85,6 +87,7 @@ export class GameUI {
 
       decisionDock: document.getElementById('decision-dock'),
       selectedLabel: document.getElementById('selected-card-label'),
+      selectedDesc: document.getElementById('selected-card-desc'),
       decisionButtons: document.getElementById('decision-buttons'),
       arrestActions: document.getElementById('arrest-actions'),
       btnClean: document.getElementById('btn-clean'),
@@ -129,16 +132,20 @@ export class GameUI {
       btnLbCustomize: document.getElementById('btn-lb-customize'),
       btnLbInvite: document.getElementById('btn-lb-invite'),
 
-      // Мини-игры: Сейф + Блиц-допрос + Экспертизы
+      // Мини-игры: Сейф + Блиц-допрос + Кроссворд дня
       safeModal: document.getElementById('safe-modal'),
       miniTabSafe: document.getElementById('mini-tab-safe'),
       miniTabBlitz: document.getElementById('mini-tab-blitz'),
-      miniTabForensic: document.getElementById('mini-tab-forensic'),
+      miniTabCrossword: document.getElementById('mini-tab-crossword'),
       miniPanelSafe: document.getElementById('mini-panel-safe'),
       miniPanelBlitz: document.getElementById('mini-panel-blitz'),
-      miniPanelForensic: document.getElementById('mini-panel-forensic'),
-      forensicDesc: document.getElementById('forensic-desc'),
-      forensicGrid: document.getElementById('forensic-grid'),
+      miniPanelCrossword: document.getElementById('mini-panel-crossword'),
+      cwProgress: document.getElementById('cw-progress'),
+      btnCwHint: document.getElementById('btn-cw-hint'),
+      cwClueBadge: document.getElementById('cw-clue-badge'),
+      cwClueText: document.getElementById('cw-clue-text'),
+      cwGrid: document.getElementById('cw-grid'),
+      cwKeyboard: document.getElementById('cw-keyboard'),
       safeDesc: document.getElementById('safe-desc'),
       safeAttemptsLabel: document.getElementById('safe-attempts-label'),
       safeDials: document.getElementById('safe-dials'),
@@ -175,6 +182,10 @@ export class GameUI {
       careerShields: document.getElementById('career-shields'),
       careerMinigames: document.getElementById('career-minigames'),
       careerRefsCount: document.getElementById('career-refs-count'),
+      careerRefsList: document.getElementById('career-refs-list'),
+      careerBonusCard: document.getElementById('career-bonus-card'),
+      careerBonusDesc: document.getElementById('career-bonus-desc'),
+      btnShareBonusLink: document.getElementById('btn-share-bonus-link'),
       btnInviteFriend: document.getElementById('btn-invite-friend'),
       careerMedals: document.getElementById('career-medals'),
       btnCareerDaily: document.getElementById('btn-career-daily'),
@@ -284,6 +295,22 @@ export class GameUI {
           closeTopLayerDialog(dialog);
         }
       });
+    }
+  }
+
+  setSplashProgress(pct, statusText) {
+    if (this.el.splashBarFill) this.el.splashBarFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (this.el.splashStatus && statusText) this.el.splashStatus.textContent = statusText;
+  }
+
+  dismissSplash() {
+    if (this.el.app) {
+      this.el.app.classList.remove('is-entering');
+      this.el.app.classList.add('is-ready');
+    }
+    if (this.el.splash && !this.el.splash.classList.contains('is-hidden')) {
+      this.el.splash.classList.add('is-hidden');
+      setTimeout(() => this.el.splash?.remove(), 520);
     }
   }
 
@@ -448,11 +475,17 @@ export class GameUI {
     const statusClass = card.isEvidence ? 'is-evidence' : 'is-clean';
     const statusLabel = card.isEvidence ? 'УЛИКА' : 'ЧИСТ';
 
+    const forensicBadge =
+      card.hasForensic && !card.minigameDone
+        ? `<span class="card-forensic-badge" title="Полевая экспертиза">${getUiIcon('magnifier')}</span>`
+        : '';
+
     btn.innerHTML = `
       <div class="card-inner">
         <div class="card-face card-front">
           <div class="card-front-top">
             <span class="card-coord">${card.row + 1}-${card.col + 1}</span>
+            ${forensicBadge}
             <span class="card-pin" aria-hidden="true"></span>
           </div>
           <div class="card-art-wrap">
@@ -479,10 +512,17 @@ export class GameUI {
   buildBoard(state, onCardClick) {
     this.el.grid.innerHTML = '';
     this.cardEls = [];
-    const visibleCount = state.expansionActive ? state.puzzle.cards.length : Math.min(16, state.puzzle.cards.length);
-    this.el.grid.classList.toggle('is-expanded', visibleCount > 16);
+    const cols = state.puzzle.cols || 4;
+    const rows = state.puzzle.rows || 4;
+    const gridSize = state.puzzle.gridSize || '4x4';
 
-    for (let i = 0; i < visibleCount; i++) {
+    this.el.grid.style.setProperty('--grid-cols', String(cols));
+    this.el.grid.style.setProperty('--grid-rows', String(rows));
+    this.el.grid.classList.remove('grid-4x4', 'grid-4x5', 'grid-5x6', 'is-expanded');
+    this.el.grid.classList.add(`grid-${gridSize}`);
+    document.body.dataset.gridSize = gridSize;
+
+    for (let i = 0; i < state.puzzle.cards.length; i++) {
       const card = state.puzzle.cards[i];
       const clue = state.puzzle.clues[card.index];
       const btn = this._createCardElement(card, clue, onCardClick, 'is-dealing', i);
@@ -570,6 +610,13 @@ export class GameUI {
       el.classList.toggle('is-arrest-dim', isArrestDim);
       el.classList.toggle('is-arrest-selected', isArrestSelected);
       el.classList.toggle('is-mastermind-caught', isMastermindCaught);
+
+      const cardObj = state.puzzle.cards[i];
+      const fBadge = el.querySelector('.card-forensic-badge');
+      if (fBadge && cardObj && (cardObj.minigameDone || isRevealed)) {
+        fBadge.remove();
+      }
+      el.classList.toggle('has-forensic', Boolean(cardObj && cardObj.hasForensic && !cardObj.minigameDone && !isRevealed));
 
       if (isMastermindCaught) {
         const stamp = el.querySelector('.card-stamp');
@@ -877,6 +924,13 @@ export class GameUI {
       this.el.decisionDock.classList.toggle('has-selection', hasSelection);
     }
 
+    const subtypeLabel = (card) => {
+      if (card.subtype === 'document') return 'ДОКУМЕНТ';
+      if (card.subtype === 'location') return 'ЛОКАЦИЯ';
+      if (card.kind === 'suspect') return 'ПОДОЗРЕВАЕМЫЙ';
+      return 'ВЕЩДОК';
+    };
+
     if (isArrest) {
       this.el.btnArrest.disabled = !hasSelection;
       if (hasSelection) {
@@ -887,8 +941,13 @@ export class GameUI {
           <strong>${card.name}</strong>
           <span class="coord-chip">${card.row + 1}-${card.col + 1}</span>
         `;
+        if (this.el.selectedDesc) {
+          this.el.selectedDesc.hidden = !card.desc;
+          this.el.selectedDesc.textContent = card.desc || '';
+        }
       } else {
         this.el.selectedLabel.innerHTML = `<span class="selected-prompt">Выбери Главаря среди подсвеченных подозреваемых</span>`;
+        if (this.el.selectedDesc) this.el.selectedDesc.hidden = true;
       }
       return;
     }
@@ -900,12 +959,17 @@ export class GameUI {
       const card = state.puzzle.cards[state.selectedCell];
       this.el.selectedLabel.innerHTML = `
         <span class="selected-mini-icon">${getCharacterIcon(card.id, '')}</span>
-        <span class="selected-kicker">${card.kind === 'suspect' ? 'ПОДОЗРЕВАЕМЫЙ' : 'ВЕЩДОК'}</span>
+        <span class="selected-kicker">${subtypeLabel(card)}</span>
         <strong>${card.name}</strong>
         <span class="coord-chip">${card.row + 1}-${card.col + 1}</span>
       `;
+      if (this.el.selectedDesc) {
+        this.el.selectedDesc.hidden = !card.desc;
+        this.el.selectedDesc.textContent = card.desc || '';
+      }
     } else {
       this.el.selectedLabel.innerHTML = `<span class="selected-prompt">Выбери закрытую карточку для проверки</span>`;
+      if (this.el.selectedDesc) this.el.selectedDesc.hidden = true;
     }
   }
 
@@ -930,7 +994,10 @@ export class GameUI {
     }
 
     if (this.el.safeNotifyDot) {
-      const safeAvailable = state.profile.safeCrackedCase !== state.todayCase || state.profile.blitzClearedCase !== state.todayCase;
+      const safeAvailable =
+        state.profile.safeCrackedCase !== state.todayCase ||
+        state.profile.blitzClearedCase !== state.todayCase ||
+        state.profile.crosswordSolvedCase !== state.todayCase;
       this.el.safeNotifyDot.hidden = !safeAvailable;
     }
 
@@ -1012,6 +1079,9 @@ export class GameUI {
 
     if (this.el.winPromoBanner) {
       const notices = [];
+      if (reward.seasonCompletedNow) {
+        notices.push(`Глава ${reward.seasonCompletedNow.completedSeason} закрыта! +${reward.seasonCompletedNow.bonusXp} XP, открыта Глава ${reward.seasonCompletedNow.nextSeason}`);
+      }
       if (reward.duelWonNow) notices.push('Дуэль выиграна! +75 XP и +1 Интуиция');
       if (reward.shieldUsed) notices.push('Щит серии спас твой стрик!');
       if (reward.streakMilestoneReward) notices.push(reward.streakMilestoneReward);
@@ -1036,6 +1106,7 @@ export class GameUI {
     }
 
     if (this.el.winMinimap) {
+      this.el.winMinimap.style.gridTemplateColumns = `repeat(${state.puzzle.cols || 4}, 1fr)`;
       this.el.winMinimap.innerHTML = state.puzzle.cards
         .map((c) => {
           const cls = c.isMastermind ? 'is-mastermind' : c.isEvidence ? 'is-evidence' : 'is-clean';
@@ -1128,25 +1199,117 @@ export class GameUI {
       .join('');
   }
 
-  /* ==================== МИНИ-ИГРЫ: «ВЗЛОМ СЕЙФА» + «БЛИЦ-ДОПРОС» + «ЭКСПЕРТИЗЫ» ==================== */
+  /* ==================== МИНИ-ИГРЫ: «ВЗЛОМ СЕЙФА» + «БЛИЦ-ДОПРОС» + «КРОССВОРД ДНЯ» ==================== */
   setMiniGameTab(tab = 'safe') {
     const isSafe = tab === 'safe';
     const isBlitz = tab === 'blitz';
-    const isForensic = tab === 'forensic';
+    const isCw = tab === 'crossword';
     if (this.el.miniTabSafe) this.el.miniTabSafe.classList.toggle('is-active', isSafe);
     if (this.el.miniTabBlitz) this.el.miniTabBlitz.classList.toggle('is-active', isBlitz);
-    if (this.el.miniTabForensic) this.el.miniTabForensic.classList.toggle('is-active', isForensic);
+    if (this.el.miniTabCrossword) this.el.miniTabCrossword.classList.toggle('is-active', isCw);
     if (this.el.miniPanelSafe) this.el.miniPanelSafe.hidden = !isSafe;
     if (this.el.miniPanelBlitz) this.el.miniPanelBlitz.hidden = !isBlitz;
-    if (this.el.miniPanelForensic) this.el.miniPanelForensic.hidden = !isForensic;
+    if (this.el.miniPanelCrossword) this.el.miniPanelCrossword.hidden = !isCw;
   }
 
-  renderForensicTab(state) {
-    if (!this.el.forensicDesc) return;
-    const claimed = state.profile.forensicTrialCase === state.todayCase;
-    this.el.forensicDesc.innerHTML = claimed
-      ? `Ежедневная награда получена! Можешь тренировать любые экспертизы за <strong>+10 XP</strong> (всего пройдено: <strong>${state.profile.cardMinigamesWon || 0}</strong>).`
-      : `Выбери любую криминалистическую мини-игру. Первая победа сегодня даст <strong>+1 Жетон Интуиции</strong> и <strong>+50 XP</strong>!`;
+  renderCrosswordModal(cwGame, { onSelectCell, onInputChar, onBackspace }) {
+    if (!cwGame || !this.el.cwGrid) return;
+    const { data, userGrid, cursor } = cwGame;
+    const activeWord = cwGame.getActiveWord();
+    const prog = cwGame.getProgress();
+
+    if (this.el.cwProgress) {
+      this.el.cwProgress.textContent = cwGame.solved
+        ? `РАЗГАДАН! СЛОВ: ${prog.wordCount}`
+        : `СЛОВ: ${prog.wordCount} · БУКВ: ${prog.filled}/${prog.total}`;
+    }
+    if (this.el.cwClueBadge && activeWord) {
+      const diffTag = activeWord.diff === 3 ? 'СЛОЖНЫЙ' : activeWord.diff === 2 ? 'СРЕДНИЙ' : 'ЛЁГКИЙ';
+      this.el.cwClueBadge.textContent = `${activeWord.number} ${activeWord.dir === 'H' ? 'ПО ГОРИЗОНТАЛИ' : 'ПО ВЕРТИКАЛИ'} · ${diffTag}`;
+    }
+    if (this.el.cwClueText && activeWord) {
+      this.el.cwClueText.textContent = activeWord.clue;
+    }
+    if (this.el.btnCwHint) {
+      this.el.btnCwHint.disabled = cwGame.solved;
+    }
+
+    const activeSet = new Set();
+    if (activeWord) {
+      const dr = activeWord.dir === 'V' ? 1 : 0;
+      const dc = activeWord.dir === 'H' ? 1 : 0;
+      for (let i = 0; i < activeWord.word.length; i++) {
+        activeSet.add(`${activeWord.row + dr * i},${activeWord.col + dc * i}`);
+      }
+    }
+
+    this.el.cwGrid.style.gridTemplateColumns = `repeat(${data.cols}, 26px)`;
+    let html = '';
+    for (let r = 0; r < data.rows; r++) {
+      for (let c = 0; c < data.cols; c++) {
+        const sol = data.solution[r][c];
+        if (!sol) {
+          html += `<span class="cw-cell is-void" aria-hidden="true"></span>`;
+          continue;
+        }
+        const key = `${r},${c}`;
+        const num = data.cellNumbers[key];
+        const val = userGrid[r][c] || '';
+        const isCur = cursor.row === r && cursor.col === c;
+        const isWord = activeSet.has(key);
+        const isRight = cwGame.solved || (val && val === sol);
+        const isWrong = !cwGame.solved && val && val !== sol;
+        html += `
+          <button type="button" class="cw-cell ${isCur ? 'is-cursor' : ''} ${isWord ? 'is-active-word' : ''} ${isRight ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}" data-r="${r}" data-c="${c}">
+            ${num ? `<span class="cw-num">${num}</span>` : ''}
+            <span class="cw-letter">${val}</span>
+          </button>
+        `;
+      }
+    }
+    this.el.cwGrid.innerHTML = html;
+
+    this.el.cwGrid.querySelectorAll('.cw-cell:not(.is-void)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onSelectCell(Number(btn.dataset.r), Number(btn.dataset.c));
+      });
+    });
+
+    const cursorEl = this.el.cwGrid.querySelector('.cw-cell.is-cursor');
+    if (cursorEl) {
+      requestAnimationFrame(() => {
+        cursorEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+    }
+
+    if (this.el.cwKeyboard && !this.el.cwKeyboard.dataset.built) {
+      this.el.cwKeyboard.dataset.built = '1';
+      const rows = [
+        'ЙЦУКЕНГШЩЗХЪ',
+        'ФЫВАПРОЛДЖЭ',
+        'ЯЧСМИТЬБЮ⌫',
+      ];
+      this.el.cwKeyboard.innerHTML = rows
+        .map(
+          (rowStr) => `<div class="cw-kb-row">${rowStr
+            .split('')
+            .map((ch) =>
+              ch === '⌫'
+                ? `<button type="button" class="cw-kb-key is-del" data-key="BACK">⌫</button>`
+                : `<button type="button" class="cw-kb-key" data-key="${ch}">${ch}</button>`
+            )
+            .join('')}</div>`
+        )
+        .join('');
+
+      this.el.cwKeyboard.querySelectorAll('.cw-kb-key').forEach((kBtn) => {
+        kBtn.addEventListener('click', () => {
+          const k = kBtn.dataset.key;
+          if (k === 'BACK') onBackspace();
+          else onInputChar(k);
+        });
+      });
+    }
   }
 
   renderBlitzModal(blitzGame, state) {
@@ -1513,8 +1676,8 @@ export class GameUI {
 
     if (this.el.shopStatusNote) {
       this.el.shopStatusNote.textContent = monetizationStatus.starsConfigured
-        ? 'Оплата работает через нативные Telegram Stars (XTR).'
-        : 'Тестовый режим оплаты Stars (для продакшена укажи BOT_TOKEN в .env сервера).';
+        ? 'Оплата осуществляется через Telegram Stars (XTR).'
+        : 'Оплата Telegram Stars доступна при открытии игры через Telegram-бота.';
     }
   }
 
@@ -1535,6 +1698,24 @@ export class GameUI {
     if (this.el.careerShields) this.el.careerShields.textContent = String(state.profile.streakShields || 0);
     if (this.el.careerMinigames) this.el.careerMinigames.textContent = String(state.profile.cardMinigamesWon || 0);
     if (this.el.careerRefsCount) this.el.careerRefsCount.textContent = String(state.profile.referralsCount || 0);
+    if (this.el.careerRefsList) {
+      const names = state.profile.referralNames || [];
+      if (names.length > 0) {
+        this.el.careerRefsList.hidden = false;
+        this.el.careerRefsList.textContent = `Подтверждённые напарники: ${names.join(', ')}`;
+      } else {
+        this.el.careerRefsList.hidden = true;
+      }
+    }
+    if (this.el.careerBonusCard && this.el.careerBonusDesc) {
+      const bl = state.profile.pendingBonusLink;
+      if (bl && bl.expiresAt > Date.now()) {
+        this.el.careerBonusCard.hidden = false;
+        this.el.careerBonusDesc.textContent = `Доступна секретная ссылка на мини-игру с ×3 наградой! Лимит активаций: ${bl.maxActivations}.`;
+      } else {
+        this.el.careerBonusCard.hidden = true;
+      }
+    }
 
     if (this.el.btnToggleNotify) {
       const on = Boolean(state.profile.notificationsEnabled);
@@ -1568,7 +1749,7 @@ export class GameUI {
 
   openLoseModal(state) {
     if (this.el.loseRevealed) {
-      this.el.loseRevealed.textContent = `${state.revealed.size}/16`;
+      this.el.loseRevealed.textContent = `${state.revealed.size}/${state.getTotalTargetCells()}`;
     }
     if (this.el.loseTime) {
       this.el.loseTime.textContent = state.formatTime();
@@ -1599,15 +1780,27 @@ export class GameUI {
     listEl.innerHTML = '';
 
     const archiveUnlocked = state.profile.archiveUnlocked || state.profile.vipUnlocked;
-    if (this.el.archiveUnlockBox) {
-      this.el.archiveUnlockBox.hidden = isCampaign || archiveUnlocked || state.todayCase <= 1;
-    }
 
     if (isCampaign) {
-      const cleared = new Set(state.profile.campaignCleared || []);
-      for (const lvl of CAMPAIGN_LEVELS) {
+      if (this.el.archiveUnlockBox) this.el.archiveUnlockBox.hidden = true;
+      const season = state.getCurrentCampaignSeason();
+      const cleared = new Set(state.profile.campaignSeasonCleared || []);
+
+      const head = document.createElement('div');
+      head.className = 'campaign-season-banner';
+      head.innerHTML = `
+        <div class="campaign-season-top">
+          <strong>${season.title}</strong>
+          <span class="campaign-season-pill">${season.kindLabel}</span>
+        </div>
+        <span class="campaign-season-sub">Награда главы: +${season.seasonBonusXp} XP, +${season.seasonBonusTokens} Инт., +1 Щит · Бесконечная кампания</span>
+      `;
+      listEl.appendChild(head);
+
+      season.levels.forEach((lvl, idx) => {
         const isDone = cleared.has(lvl.id);
-        const isUnlocked = lvl.id === 1 || cleared.has(lvl.id - 1) || isDone;
+        const prevDone = idx === 0 || cleared.has(season.levels[idx - 1].id);
+        const isUnlocked = prevDone || isDone;
         const isCurrent = state.mode === 'campaign' && state.caseNumber === lvl.id;
 
         const row = document.createElement('button');
@@ -1618,19 +1811,24 @@ export class GameUI {
         row.innerHTML = `
           <span class="archive-item-icon">${statusIcon}</span>
           <span class="archive-item-info">
-            <span class="archive-item-title">${lvl.id}. ${lvl.title}</span>
+            <span class="archive-item-title">${lvl.step}. ${lvl.title}</span>
             <span class="archive-item-meta">${lvl.subtitle} · +${lvl.rewardXp} XP${lvl.rewardTokens ? ` · +${lvl.rewardTokens} Инт.` : ''}</span>
           </span>
           <span class="archive-item-badge">${isCurrent ? 'ИДЁТ' : isDone ? 'ПРОЙДЕНО' : !isUnlocked ? 'ЗАКРЫТО' : 'ИГРАТЬ'}</span>
         `;
         row.addEventListener('click', () => onSelectCampaign(lvl, !isUnlocked));
         listEl.appendChild(row);
-      }
+      });
     } else {
-      for (let num = state.todayCase; num >= 1; num--) {
+      // Архив дней: показываем текущий день и ровно 10 предыдущих дней!
+      const minCase = Math.max(1, state.todayCase - 10);
+      let hasLockedDays = false;
+
+      for (let num = state.todayCase; num >= minCase; num--) {
         const isToday = num === state.todayCase;
         const solved = state.profile.solvedCases[num];
         const isLocked = !isToday && !archiveUnlocked && !solved;
+        if (isLocked) hasLockedDays = true;
         const isCurrent = state.mode === 'daily' && num === state.caseNumber;
 
         const row = document.createElement('button');
@@ -1657,6 +1855,11 @@ export class GameUI {
 
         row.addEventListener('click', () => onSelectCase(num, isLocked));
         listEl.appendChild(row);
+      }
+
+      // Кнопка «Открыть архив» появляется ТОЛЬКО если есть закрытые прошлые дни (п. 19)!
+      if (this.el.archiveUnlockBox) {
+        this.el.archiveUnlockBox.hidden = !hasLockedDays;
       }
     }
 

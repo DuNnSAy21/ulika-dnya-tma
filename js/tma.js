@@ -107,6 +107,18 @@ class TelegramBridge {
     const raw = this.getStartParam();
     if (!raw) return null;
 
+    if (raw.startsWith('bonus_')) {
+      // bonus_<token>_<gameType>
+      const parts = raw.split('_');
+      if (parts.length >= 3) {
+        const token = parts[1];
+        const gameType = parts.slice(2).join('_');
+        if (token && gameType) {
+          return { type: 'bonus_minigame', token, gameType };
+        }
+      }
+    }
+
     if (raw.startsWith('ref_')) {
       const referrerId = raw.slice(4).trim();
       if (referrerId && referrerId !== this.getUser().id) {

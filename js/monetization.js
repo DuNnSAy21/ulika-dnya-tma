@@ -1,11 +1,18 @@
 // js/monetization.js
-// Монетизация: Adsgram Rewarded Video + реальные инвойсы Telegram Stars (через серверный /api/create-invoice)
-// с безопасным Mock-режимом для локального тестирования.
+// Монетизация: Adsgram Rewarded Video + реальные инвойсы Telegram Stars (XTR через /api/create-invoice).
+// Никаких фейковых заглушек в продакшене! Dev-симуляция включается только при явном ?dev=1 на localhost.
 
 import { tma } from './tma.js';
 
 const DEFAULT_ADSGRAM_BLOCK_ID =
   (typeof window !== 'undefined' && window.APP_CONFIG?.adsgramBlockId) || '';
+
+function isDevPreviewEnabled() {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  const params = new URLSearchParams(window.location.search);
+  return (host === 'localhost' || host === '127.0.0.1') && params.get('dev') === '1';
+}
 
 class MonetizationManager {
   constructor() {
@@ -16,9 +23,6 @@ class MonetizationManager {
     this.initAdsgram(this.adsgramBlockId);
   }
 
-  /**
-   * Загружает публичную конфигурацию с сервера (ADSGRAM_BLOCK_ID, botUsername, starsReady)
-   */
   async syncServerConfig() {
     try {
       const resp = await fetch(`${tma.apiBase}/api/config`, { cache: 'no-store' });
@@ -59,19 +63,28 @@ class MonetizationManager {
   }
 
   /**
-   * Показ рекламы за награду (Adsgram в TMA или 2-секундный оверлей в локальном/тест-режиме)
+   * Показ рекламы за награду (Adsgram Rewarded Video).
+   * Без фейковых заглушек: если ADSGRAM_BLOCK_ID не настроен — честно сообщает об этом.
    */
   async showRewardedAd(reasonLabel = 'Подсказка лаборатории') {
-    if (!tma.isMock && this.adController?.show) {
+    if (this.adController?.show) {
       try {
         const res = await this.adController.show();
         return { rewarded: Boolean(res?.done ?? true), mode: 'adsgram' };
       } catch {
-        return { rewarded: false, mode: 'adsgram' };
+        return { rewarded: false, mode: 'adsgram', message: 'Просмотр рекламы не завершён' };
       }
     }
 
-    return this._showSimulatedAdOverlay(reasonLabel);
+    if (isDevPreviewEnabled()) {
+      return this._showSimulatedAdOverlay(reasonLabel);
+    }
+
+    return {
+      rewarded: false,
+      mode: 'unconfigured',
+      message: 'Рекламный блок Adsgram ещё не подключён. Используй Жетоны Интуиции из Сейфа и Кроссворда!',
+    };
   }
 
   _showSimulatedAdOverlay(reasonLabel) {
@@ -82,7 +95,7 @@ class MonetizationManager {
       const barEl = document.getElementById('ad-progress-fill');
 
       if (!dialog) {
-        setTimeout(() => resolve({ rewarded: true, mode: 'mock' }), 2000);
+        setTimeout(() => resolve({ rewarded: true, mode: 'dev' }), 2000);
         return;
       }
 
@@ -93,9 +106,7 @@ class MonetizationManager {
         barEl.style.width = '0%';
       }
 
-      if (!dialog.open) {
-        dialog.showModal();
-      }
+      if (!dialog.open) dialog.showModal();
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -109,23 +120,18 @@ class MonetizationManager {
       let remaining = 2;
       const interval = setInterval(() => {
         remaining -= 1;
-        if (timerEl && remaining > 0) {
-          timerEl.textContent = String(remaining);
-        }
+        if (timerEl && remaining > 0) timerEl.textContent = String(remaining);
         if (remaining <= 0) {
           clearInterval(interval);
           if (dialog.open) dialog.close();
-          resolve({ rewarded: true, mode: 'mock' });
+          resolve({ rewarded: true, mode: 'dev' });
         }
       }, 1000);
     });
   }
 
   /**
-   * Оплата Telegram Stars:
-   * 1) Если работаем в реальном Telegram + есть бэкенд с BOT_TOKEN -> запрашиваем createInvoiceLink (XTR)
-   *    и открываем нативное окно оплаты tg.openInvoice(invoiceUrl).
-   * 2) В локальном/dev режиме -> открываем диалог тестовой оплаты Stars.
+   * Оплата Telegram Stars (XTR).
    */
   async purchaseStars({ itemId, title, description, stars, invoiceUrl = null }) {
     let resolvedUrl = invoiceUrl;
@@ -146,7 +152,7 @@ class MonetizationManager {
           if (data.invoiceUrl) resolvedUrl = data.invoiceUrl;
         }
       } catch {
-        // fallback below if network fails
+        // noop
       }
     }
 
@@ -162,7 +168,16 @@ class MonetizationManager {
       });
     }
 
-    return this._showMockStarsDialog({ title, description, stars });
+    if (isDevPreviewEnabled()) {
+      return this._showMockStarsDialog({ title, description, stars });
+    }
+
+    return {
+      paid: false,
+      status: 'unconfigured',
+      mode: 'unconfigured',
+      message: 'Оплата Telegram Stars доступна внутри Telegram-бота после настройки BOT_TOKEN.',
+    };
   }
 
   _showMockStarsDialog({ title, description, stars }) {
@@ -173,7 +188,7 @@ class MonetizationManager {
       const priceEl = document.getElementById('stars-modal-price');
 
       if (!dialog) {
-        resolve({ paid: true, status: 'paid', mode: 'mock' });
+        resolve({ paid: false, status: 'cancelled', mode: 'dev' });
         return;
       }
 
@@ -185,13 +200,11 @@ class MonetizationManager {
         const result = dialog.returnValue;
         dialog.returnValue = '';
         dialog.removeEventListener('close', onClose);
-        resolve({ paid: result === 'confirm', status: result || 'cancelled', mode: 'mock' });
+        resolve({ paid: result === 'confirm', status: result || 'cancelled', mode: 'dev' });
       };
 
       dialog.addEventListener('close', onClose);
-      if (!dialog.open) {
-        dialog.showModal();
-      }
+      if (!dialog.open) dialog.showModal();
     });
   }
 }

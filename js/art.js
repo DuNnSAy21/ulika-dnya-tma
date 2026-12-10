@@ -126,6 +126,28 @@ export const UI_ICONS = {
 
   // Скрепка для фото улики
   paperclip: `<svg ${SVG_ATTRS}><path d="M21.4 11.1l-9.2 9.2a5 5 0 0 1-7.1-7.1l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5"/></svg>`,
+
+  // Кроссворд дня
+  crossword: `<svg ${SVG_ATTRS}><rect x="3" y="3" width="18" height="18" rx="1.8" fill="currentColor" fill-opacity="0.14"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="9" y="9" width="6" height="6" fill="currentColor" fill-opacity="0.55"/></svg>`,
+};
+
+const ENGRAVED_SVG_CARDS = {
+  notary: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="20" r="9"/><path d="M17 50c1-10 7-15 15-15s14 5 15 15"/><path d="M24 19h16M25 22c2 2 12 2 14 0"/><rect x="42" y="36" width="12" height="15" rx="1.5"/><path d="M45 41h6M45 45h4"/></svg>`,
+  cryptographer: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="21" r="8"/><path d="M14 50c1-10 7-15 14-15s13 5 14 15"/><circle cx="47" cy="22" r="9"/><path d="M47 16v12M41 22h12"/><circle cx="47" cy="22" r="3"/></svg>`,
+  actress: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18c0-6 28-6 28 0v14c0 9-6 14-14 16-8-2-14-7-14-16V18z"/><path d="M24 26c1.5-2 4.5-2 6 0M34 26c1.5-2 4.5-2 6 0"/><path d="M27 36c3 3 7 3 10 0"/><path d="M32 48v8M26 56h12"/></svg>`,
+  smuggler: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24h32l-4-9H20l-4 9z"/><path d="M12 24h40"/><circle cx="32" cy="31" r="7"/><path d="M16 53c2-9 7-14 16-14s14 5 16 14"/><path d="M24 41l8 7 8-7"/></svg>`,
+  clockmaker: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="34" r="17"/><circle cx="32" cy="34" r="12" stroke-dasharray="3 3"/><path d="M32 26v8l6 4"/><path d="M28 13h8M32 13v4"/></svg>`,
+  auctioneer: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 18l12-8 10 14-12 8-10-14z"/><path d="M33 27l18 22"/><path d="M12 52h28"/><rect x="15" y="47" width="22" height="5" rx="1"/></svg>`,
+  blueprint: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="14" width="42" height="36" rx="2"/><path d="M18 22h28v20H18z"/><path d="M18 32h14v10M32 22v10h14"/><circle cx="25" cy="27" r="2.5"/></svg>`,
+  telegram: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="16" width="44" height="32" rx="2"/><path d="M10 18l22 16 22-16"/><path d="M18 40h6M28 40h2M34 40h8"/></svg>`,
+  briefcase: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="44" height="30" rx="3"/><path d="M24 21v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5"/><path d="M10 33h44"/><rect x="28" y="30" width="8" height="6" rx="1"/></svg>`,
+  glove: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34V16a3 3 0 0 1 6 0v12M28 28V13a3 3 0 0 1 6 0v15M34 28V15a3 3 0 0 1 6 0v14M40 29V20a3 3 0 0 1 6 0v17c0 10-5 16-14 16h-4c-7 0-12-5-14-12l-2-7a3 3 0 0 1 5-2l5 4"/></svg>`,
+  lighthouse: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M26 52l3-28h6l3 28H26z"/><rect x="27" y="16" width="10" height="8"/><path d="M25 16l7-6 7 6"/><path d="M12 20l11 0M41 20l11 0M15 13l9 4M49 13l-9 4"/><path d="M14 52h36"/></svg>`,
+  express: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="14" width="34" height="32" rx="4"/><path d="M15 32h34M23 20h18v8H23z"/><circle cx="23" cy="39" r="2.5"/><circle cx="41" cy="39" r="2.5"/><path d="M20 46l-5 8M44 46l5 8M18 51h28"/></svg>`,
+  vault: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="12" width="40" height="40" rx="4"/><circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M32 20v8M32 36v8M20 32h8M36 32h8"/></svg>`,
+  opera: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14h40v36H12z"/><path d="M12 14c8 8 12 18 12 36M52 14c-8 8-12 18-12 36"/><path d="M18 14c6 5 22 5 28 0"/><path d="M24 38h16"/></svg>`,
+  pier: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 34h44M16 34v16M32 34v16M48 34v16"/><path d="M14 26h14v8M16 26v-6"/><path d="M10 50c4-3 8 3 12 0s8 3 12 0 8 3 12 0 6 2 8 0"/></svg>`,
+  salon: `<svg class="ink-illustration ink-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="18" width="40" height="28" rx="6"/><path d="M32 24l5 8-5 8-5-8 5-8z"/><circle cx="20" cy="32" r="2.2"/><circle cx="44" cy="32" r="2.2"/></svg>`,
 };
 
 const VALID_CHARACTER_IDS = new Set([
@@ -151,6 +173,9 @@ export function getUiIcon(name) {
 export function getCharacterIcon(id, alt = '') {
   if (VALID_CHARACTER_IDS.has(id)) {
     return `<img class="ink-illustration" src="assets/icons/${id}.png" alt="${alt}" draggable="false" loading="eager">`;
+  }
+  if (ENGRAVED_SVG_CARDS[id]) {
+    return ENGRAVED_SVG_CARDS[id];
   }
   return UI_ICONS.magnifier;
 }

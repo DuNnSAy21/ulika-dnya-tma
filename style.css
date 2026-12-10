@@ -6848,3 +6848,956 @@ body.is-night-shift .btn-night.is-active {
   height: 100%;
   object-fit: contain;
 }
+
+
+/* ==========================================================================
+   УЛИКА ДНЯ v4 — СПЛЕШ, ТЕКСТУРНЫЕ КНОПКИ, АДАПТИВ 4×4/4×5/5×6,
+   ОПТИЧЕСКАЯ ЛУПА, НОВЫЕ МИНИ-ИГРЫ И КРОССВОРД ДНЯ
+   ========================================================================== */
+
+/* --- 1. Профессиональный экран загрузки (убирает резкое появление игры) --- */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(196, 148, 72, 0.16) 0%, rgba(14, 9, 6, 0.94) 68%),
+    url('assets/wood-desk.jpg') center / cover no-repeat;
+  transition: opacity 480ms cubic-bezier(0.2, 0, 0, 1), transform 480ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.app-splash.is-hidden {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.splash-dossier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 26px 24px;
+  width: min(320px, 88vw);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(32, 22, 15, 0.92), rgba(18, 12, 8, 0.96)),
+    url('assets/leather-folio.jpg') center / cover no-repeat;
+  border: 1px solid rgba(214, 169, 92, 0.42);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 184, 0.18);
+  text-align: center;
+}
+
+.splash-avatar-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  padding: 4px;
+  background: linear-gradient(145deg, #F0CA7B 0%, #8A6228 55%, #3B2810 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 240, 200, 0.5);
+}
+
+.splash-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.splash-kicker {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #D2AE6D;
+  margin-top: 4px;
+}
+
+.splash-title {
+  margin: 0;
+  font-family: 'PT Serif', serif;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  color: #F6E6C5;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.splash-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(214, 169, 92, 0.28);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.splash-bar-fill {
+  width: 15%;
+  height: 100%;
+  background: linear-gradient(90deg, #A37228, #EBC474, #D9A246);
+  border-radius: inherit;
+  transition: width 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.splash-status {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(235, 217, 188, 0.78);
+}
+
+.app-shell.is-entering {
+  opacity: 0;
+  transform: translateY(10px) scale(0.99);
+}
+
+.app-shell.is-ready {
+  opacity: 1;
+  transform: none;
+  transition: opacity 420ms cubic-bezier(0.2, 0, 0, 1), transform 420ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --- 2. Текстурные тактильные кнопки без ИИ-шаблонов (п. 9) --- */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 184, 110, 0.34);
+  transition:
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    filter 180ms ease,
+    border-color 180ms ease;
+  box-shadow:
+    0 4px 0 rgba(12, 8, 5, 0.86),
+    0 8px 18px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 238, 198, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.btn-3d:not(:disabled):hover {
+  filter: brightness(1.07);
+  border-color: rgba(242, 206, 134, 0.56);
+}
+
+.btn-3d:not(:disabled):active {
+  transform: translateY(2px) scale(0.985);
+  box-shadow:
+    0 1px 0 rgba(12, 8, 5, 0.9),
+    0 3px 8px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(0, 0, 0, 0.32);
+}
+
+.btn-3d.btn-amber,
+.btn-3d.btn-arrest {
+  background-image:
+    linear-gradient(180deg, rgba(248, 212, 126, 0.92), rgba(198, 140, 48, 0.94)),
+    url('assets/brass-plate.jpg');
+  background-size: cover;
+  background-blend-mode: soft-light;
+  color: #1B1105;
+  text-shadow: 0 1px 0 rgba(255, 242, 206, 0.55);
+}
+
+.btn-3d.btn-clean {
+  background-image:
+    linear-gradient(180deg, rgba(35, 116, 78, 0.84), rgba(16, 62, 42, 0.94)),
+    url('assets/enamel-emerald.jpg');
+  background-size: cover;
+  background-blend-mode: multiply;
+  border-color: rgba(114, 212, 158, 0.42);
+}
+
+.btn-3d.btn-evidence {
+  background-image:
+    linear-gradient(180deg, rgba(168, 42, 38, 0.86), rgba(98, 18, 18, 0.95)),
+    url('assets/enamel-crimson.jpg');
+  background-size: cover;
+  background-blend-mode: multiply;
+  border-color: rgba(235, 118, 108, 0.44);
+}
+
+.btn-3d.btn-ghost,
+.btn-3d.btn-lab,
+.btn-3d.btn-safe,
+.btn-3d.btn-night,
+.btn-3d.btn-vip {
+  background-image:
+    linear-gradient(180deg, rgba(44, 34, 26, 0.86), rgba(22, 16, 12, 0.94)),
+    url('assets/vault-steel.jpg');
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+
+.icon-btn {
+  background-image:
+    linear-gradient(180deg, rgba(52, 39, 29, 0.88), rgba(24, 17, 12, 0.95)),
+    url('assets/pewter-steel.jpg');
+  background-size: cover;
+  background-blend-mode: multiply;
+  border: 1px solid rgba(214, 172, 102, 0.34);
+  box-shadow: 0 2px 0 rgba(8, 5, 3, 0.85), inset 0 1px 0 rgba(255, 232, 184, 0.2);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms ease, filter 160ms ease;
+}
+
+.icon-btn:active {
+  transform: translateY(1.5px) scale(0.96);
+}
+
+.case-badge,
+.hardcore-pill {
+  background-image:
+    linear-gradient(180deg, rgba(58, 42, 26, 0.92), rgba(28, 19, 12, 0.96)),
+    url('assets/brass-plate.jpg');
+  background-size: cover;
+  background-blend-mode: soft-light;
+  color: #FAF0D7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(232, 190, 114, 0.55);
+  box-shadow: 0 2px 0 rgba(10, 6, 3, 0.85), inset 0 1px 0 rgba(255, 238, 196, 0.28);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), filter 160ms ease;
+}
+
+.hardcore-pill.is-hard {
+  background-image:
+    linear-gradient(180deg, rgba(162, 38, 34, 0.92), rgba(96, 18, 18, 0.96)),
+    url('assets/enamel-crimson.jpg');
+  color: #FFF4E6;
+  border-color: rgba(242, 128, 116, 0.65);
+}
+
+.case-badge:active,
+.hardcore-pill:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.tab-btn {
+  background-image:
+    linear-gradient(180deg, rgba(38, 28, 21, 0.9), rgba(20, 14, 10, 0.95)),
+    url('assets/charcoal-card.jpg');
+  background-size: cover;
+  background-blend-mode: soft-light;
+  color: #E8D9BE;
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease, border-color 180ms ease;
+}
+
+.tab-btn.is-active {
+  background-image:
+    linear-gradient(180deg, rgba(246, 208, 120, 0.94), rgba(196, 138, 46, 0.95)),
+    url('assets/brass-plate.jpg');
+  background-blend-mode: soft-light;
+  color: #1B1105;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+  border-color: rgba(252, 224, 152, 0.8);
+}
+
+.bottom-bar .btn-3d {
+  padding-left: 6px;
+  padding-right: 6px;
+  gap: 4px;
+}
+
+.bottom-bar .notify-dot {
+  top: 4px;
+  right: 5px;
+}
+
+.card-back-name {
+  font-size: 11px;
+}
+
+/* --- 3. Адаптивное масштабирование 4×4, 4×5, 5×6 на ПК и мобильном (п. 21, п. 22) --- */
+.board-stage {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.board-mat {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.board-grid.grid-4x4 .card {
+  aspect-ratio: 0.86;
+}
+
+.board-grid.grid-4x5 {
+  gap: 6px;
+}
+
+.board-grid.grid-4x5 .card {
+  aspect-ratio: 0.94;
+}
+
+.board-grid.grid-5x6 {
+  gap: 5px;
+}
+
+.board-grid.grid-5x6 .card {
+  aspect-ratio: 0.88;
+}
+
+.board-grid.grid-5x6 .card-name,
+.board-grid.grid-5x6 .card-back-name {
+  font-size: 9.5px;
+}
+
+.board-grid.grid-5x6 .card-back-clue {
+  font-size: 8.5px;
+}
+
+.board-grid.grid-5x6 .card-stamp {
+  font-size: 8px;
+  padding: 1px 4px;
+}
+
+.card-art-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card-art-wrap .ink-illustration,
+.card-art-wrap img,
+.card-art-wrap svg {
+  width: 78%;
+  height: 78%;
+  max-width: 58px;
+  max-height: 58px;
+  object-fit: contain;
+  display: block;
+}
+
+.card-art-wrap .ink-svg {
+  color: #241911;
+}
+
+/* Десктоп: не сплющиваем и не растягиваем доску, держим идеальные пропорции */
+@media (min-width: 600px) {
+  .app-shell {
+    max-width: 520px;
+    margin: 0 auto;
+    height: 100dvh;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  body[data-grid-size="5x6"] .app-shell {
+    max-width: 570px;
+  }
+
+  .board-grid.grid-4x4 .card {
+    aspect-ratio: 0.92;
+    min-height: 92px;
+  }
+
+  .board-grid.grid-4x5 .card {
+    aspect-ratio: 0.96;
+    min-height: 82px;
+  }
+
+  .board-grid.grid-5x6 .card {
+    aspect-ratio: 0.94;
+    min-height: 72px;
+  }
+}
+
+/* Метка «Экспертиза» на карточке (п. 15) */
+.card-forensic-badge {
+  position: absolute;
+  top: 4px;
+  right: 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #F5CF76, #A87324);
+  color: #1F1408;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+  animation: forensicPulse 2.2s ease-in-out infinite;
+}
+
+.card-forensic-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+@keyframes forensicPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(235, 192, 98, 0.55); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(235, 192, 98, 0); }
+}
+
+/* Описание выбранной карточки в панели вердикта (п. 23) */
+.selected-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(238, 222, 194, 0.82);
+  text-align: center;
+  padding: 0 6px 4px;
+  font-style: italic;
+}
+
+/* --- 4. Настоящая оптическая лупа / УФ / Фотолаборатория (п. 14) --- */
+.cmg-scene-frame,
+.cmg-film-stage,
+.cmg-uv-page,
+.cmg-fp-dust,
+.cmg-puzzle-tile,
+.cmg-cig-slot {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cmg-optic-reveal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  clip-path: circle(0px at 50% 50%);
+  will-change: clip-path;
+}
+
+.cmg-scene-vignette.is-total-dark,
+.cmg-film-mask.is-total-dark,
+.cmg-uv-mask.is-total-dark {
+  background: rgba(6, 4, 3, 0.98);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cmg-loupe-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 3px solid #D9AC5B;
+  box-shadow:
+    0 0 0 2px rgba(24, 16, 10, 0.85),
+    0 8px 22px rgba(0, 0, 0, 0.65),
+    inset 0 0 18px rgba(255, 236, 190, 0.16);
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.cmg-loupe-ring.is-uv-lamp {
+  border-color: #9A7AF5;
+  box-shadow: 0 0 18px rgba(138, 92, 255, 0.45), inset 0 0 20px rgba(154, 122, 245, 0.22);
+}
+
+.cmg-loupe-ring.is-film-lamp {
+  border-color: #E07A48;
+  box-shadow: 0 0 18px rgba(224, 122, 72, 0.4), inset 0 0 20px rgba(255, 212, 150, 0.18);
+}
+
+/* --- 5. Новые эталонные мини-игры (Морзе, Химия, Цилиндровый замок) --- */
+.cmg-morse-tape {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cmg-morse-seg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 8px;
+  background: #EFE2C5;
+  color: #21160C;
+  border: 2px solid rgba(114, 82, 42, 0.45);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.cmg-morse-seg.is-active {
+  border-color: #C88C2A;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(200, 140, 42, 0.3);
+}
+
+.cmg-morse-seg.is-decoded {
+  background: #DCEAD8;
+  border-color: #2C8653;
+}
+
+.cmg-morse-dots {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.cmg-morse-letter {
+  font-family: 'PT Serif', serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.cmg-morse-book {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.cmg-morse-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3A2C20, #20160F);
+  border: 1px solid rgba(214, 169, 92, 0.4);
+  color: #F4E2BE;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 150ms ease;
+}
+
+.cmg-morse-key:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+.cmg-morse-key.is-wrong {
+  border-color: #E04F4F;
+  background: #4A1818;
+}
+
+.cmg-morse-key strong {
+  font-family: 'PT Serif', serif;
+  font-size: 18px;
+}
+
+.cmg-morse-key span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #D8B46C;
+}
+
+/* Химическая лаборатория */
+.cmg-chem-bench {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cmg-chem-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(16, 11, 8, 0.72);
+  border: 1px solid rgba(214, 169, 92, 0.25);
+}
+
+.cmg-chem-lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: #D4B47B;
+}
+
+.cmg-chem-vial {
+  position: relative;
+  width: 48px;
+  height: 76px;
+  border-radius: 6px 6px 20px 20px;
+  border: 2px solid rgba(236, 224, 200, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.cmg-chem-liquid {
+  width: 100%;
+  transition: height 280ms cubic-bezier(0.2, 0, 0, 1), background-color 280ms ease;
+  box-shadow: inset 0 4px 10px rgba(255, 255, 255, 0.28);
+}
+
+.cmg-chem-formula {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #F4E3C1;
+}
+
+.cmg-chem-bottles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.cmg-chem-bottle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #33251B, #1C140E);
+  border: 1px solid var(--reag, #C89B46);
+  color: #F4E6CA;
+  cursor: pointer;
+}
+
+.cmg-chem-bottle:active {
+  transform: translateY(2px);
+}
+
+.cmg-chem-drop-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--reag, #C89B46);
+  box-shadow: 0 0 8px var(--reag, #C89B46);
+}
+
+.cmg-chem-bottle strong {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+
+.cmg-chem-bottle span {
+  font-size: 10px;
+  opacity: 0.82;
+}
+
+/* Взлом цилиндрового замка (3 штифта) */
+.cmg-lock-cylinder {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 14px 16px 26px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2B241D, #16120E);
+  border: 2px solid rgba(206, 162, 86, 0.45);
+  margin-bottom: 12px;
+  height: 158px;
+}
+
+.cmg-lock-cylinder.is-jam {
+  animation: cmgShake 300ms ease;
+  border-color: #DF4A4A;
+}
+
+.cmg-lock-shear-line {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  background: rgba(235, 76, 66, 0.85);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cmg-lock-shear-line span {
+  position: absolute;
+  right: 4px;
+  top: -14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  color: #F08A82;
+  letter-spacing: 0.08em;
+}
+
+.cmg-lock-chamber {
+  position: relative;
+  background: rgba(8, 6, 4, 0.72);
+  border: 1px solid rgba(214, 169, 92, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.cmg-lock-chamber.is-active {
+  border-color: #EBC46A;
+  box-shadow: 0 0 12px rgba(235, 196, 106, 0.25);
+}
+
+.cmg-lock-chamber.is-locked {
+  border-color: #46B87A;
+}
+
+.cmg-lock-pin {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 20%;
+  height: 36%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8B6428, #EBC474, #7A5420);
+  border: 1px solid #3C280C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-lock-pin.in-sweetspot {
+  box-shadow: 0 0 14px rgba(104, 232, 162, 0.7);
+}
+
+.cmg-lock-pin.is-locked {
+  background: linear-gradient(90deg, #27764D, #63D999, #1E5D3B);
+}
+
+.cmg-lock-notch {
+  width: 100%;
+  height: 4px;
+  background: #231508;
+}
+
+.cmg-lock-num {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(240, 224, 194, 0.7);
+}
+
+/* --- 6. Кроссворд дня (п. 18) --- */
+.cw-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cw-progress {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #E2BE78;
+}
+
+.cw-clue-box {
+  background: #EFE2C5;
+  color: #21160C;
+  border-radius: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(128, 92, 46, 0.45);
+  margin-bottom: 8px;
+}
+
+.cw-clue-badge {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #8A2C24;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+}
+
+.cw-clue-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.cw-grid-scroll {
+  overflow: auto;
+  max-height: 225px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(12, 8, 5, 0.72);
+  border: 1px solid rgba(214, 169, 92, 0.25);
+  margin-bottom: 8px;
+}
+
+.cw-grid {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.cw-cell {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  border: 1px solid rgba(112, 84, 46, 0.55);
+  background: #F4E9D2;
+  color: #1D140C;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cw-cell.is-void {
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.cw-cell.is-active-word {
+  background: #FBE9BC;
+  border-color: #C48B2C;
+}
+
+.cw-cell.is-cursor {
+  background: #E8B852;
+  color: #1A1006;
+  border-color: #8C2820;
+  box-shadow: inset 0 0 0 1px #8C2820;
+}
+
+.cw-cell.is-correct {
+  color: #165B38;
+}
+
+.cw-cell.is-wrong {
+  color: #B42318;
+}
+
+.cw-num {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  font-size: 7.5px;
+  line-height: 1;
+  color: #6B4D28;
+  font-weight: 700;
+}
+
+.cw-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cw-kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.cw-kb-key {
+  flex: 1 1 0;
+  min-width: 22px;
+  max-width: 32px;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 169, 92, 0.34);
+  background: linear-gradient(180deg, #3A2C20, #1E150E);
+  color: #F4E4C6;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cw-kb-key:active {
+  transform: translateY(1px);
+  background: #C48E38;
+  color: #1A1005;
+}
+
+.cw-kb-key.is-del {
+  max-width: 44px;
+  background: linear-gradient(180deg, #6E2824, #3E1412);
+}
+
+/* --- 7. Кампания (бесконечный сезон) и бонус-ссылка --- */
+.campaign-season-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(64, 44, 24, 0.85), rgba(32, 21, 12, 0.92));
+  border: 1px solid rgba(226, 184, 110, 0.4);
+  margin-bottom: 8px;
+}
+
+.campaign-season-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.campaign-season-top strong {
+  font-family: 'PT Serif', serif;
+  font-size: 14px;
+  color: #F6E4BE;
+}
+
+.campaign-season-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(235, 192, 98, 0.18);
+  border: 1px solid rgba(235, 192, 98, 0.45);
+  color: #F2CB74;
+  white-space: nowrap;
+}
+
+.campaign-season-sub {
+  font-size: 11px;
+  color: rgba(238, 222, 194, 0.78);
+}
+
+.referral-names {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #E2BE78;
+}
+
+.bonus-drop-card {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(84, 54, 18, 0.75), rgba(38, 24, 10, 0.9));
+  border: 1px solid rgba(245, 201, 104, 0.55);
+}
+
+.bonus-drop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #F7D47A;
+}
