@@ -32,6 +32,9 @@ class SocialService {
           rating: state.profile.rating,
           streak: state.profile.streak,
           daysSolved: Object.keys(state.profile.solvedCases || {}).length,
+          totalSolved: state.profile.totalSolved || 0,
+          adsWatchedTotal: state.profile.adsWatchedTotal || 0,
+          starsBalance: state.profile.starsBalance || 0,
         }),
       });
       if (resp.ok) {
@@ -204,6 +207,36 @@ class SocialService {
       // noop
     }
     return { ok: false, error: 'Сервер недоступен для проверки бонус-ссылки' };
+  }
+
+  async checkTgSubscription() {
+    const user = tma.getUser();
+    try {
+      const resp = await fetch(`${tma.apiBase}/api/task/check-tg`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tma.getInitData(), userId: user.id }),
+      });
+      if (resp.ok) return await resp.json();
+    } catch {
+      // noop
+    }
+    return { ok: false, subscribed: false, error: 'Сервер недоступен' };
+  }
+
+  async requestWithdraw(stars, giftName) {
+    const user = tma.getUser();
+    try {
+      const resp = await fetch(`${tma.apiBase}/api/withdraw/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tma.getInitData(), userId: user.id, stars, giftName }),
+      });
+      if (resp.ok) return await resp.json();
+    } catch {
+      // noop
+    }
+    return { ok: false, error: 'Сервер недоступен' };
   }
 
   /**

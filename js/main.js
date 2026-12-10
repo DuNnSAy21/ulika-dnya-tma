@@ -112,6 +112,17 @@ class UlikaDnyaApp {
     if (Array.isArray(syncRes.referralNames)) {
       this.state.profile.referralNames = syncRes.referralNames;
     }
+    if (Array.isArray(syncRes.referralDetails)) {
+      this.state.profile.referralDetails = syncRes.referralDetails;
+    }
+    if (syncRes.pendingStarsReward > 0) {
+      this.state.profile.starsBalance = Number(
+        ((this.state.profile.starsBalance || 0) + Number(syncRes.pendingStarsReward)).toFixed(2)
+      );
+      setTimeout(() => {
+        this.ui.showToast(`Доход с агентурной сети: +${Number(syncRes.pendingStarsReward).toFixed(2)} ★!`);
+      }, 900);
+    }
     if (syncRes.referredBy && !this.state.profile.referredBy) {
       this.state.profile.referredBy = syncRes.referredBy;
     }
@@ -358,14 +369,16 @@ class UlikaDnyaApp {
     });
     this.ui.el.btnLbInvite.addEventListener('click', () => this.handleInviteFriend());
 
-    // Карьера / Удостоверение (живое обновление рефералов и наград с сервера!)
+    // Карьера / Удостоверение (живое обновление рефералов, заданий и Звёзд с сервера!)
     const openCareer = async () => {
       audio.playModalOpen();
       tma.haptic('select');
       this.ui.openCareerModal(this.state);
+      this._renderCareerTasks();
       const synced = await this.syncFromServer();
       if (synced && this.ui.el.careerModal?.open) {
         this.ui.openCareerModal(this.state);
+        this._renderCareerTasks();
       }
     };
     this.ui.el.btnCareer.addEventListener('click', openCareer);
@@ -389,6 +402,7 @@ class UlikaDnyaApp {
     // Реферальная кнопка и секретная бонус-ссылка в Карьере
     this.ui.el.btnInviteFriend.addEventListener('click', () => this.handleInviteFriend());
     this.ui.el.btnShareBonusLink?.addEventListener('click', () => this.handleShareBonusLink());
+    this.ui.el.btnWithdrawGift?.addEventListener('click', () => this.handleWithdrawGift());
 
     // Архив дел
     this.ui.el.btnArchive.addEventListener('click', () => {
@@ -501,14 +515,9 @@ class UlikaDnyaApp {
       );
     });
 
-    // Окно поражения
+    // Окно поражения: 1-й повтор бесплатный (−1 жизнь), 2-й и далее — за рекламу (−1 жизнь каждый раз)!
     this.ui.el.btnRestoreLife.addEventListener('click', () => this.handleRestoreLife());
-    this.ui.el.btnRestart.addEventListener('click', () => {
-      audio.playTypewriter();
-      tma.haptic('select');
-      this.ui.closeLoseModal();
-      this.startCase(this.state.caseNumber, this.state.mode, this.state.difficulty, { resumeIfSaved: false });
-    });
+    this.ui.el.btnRestart.addEventListener('click', () => this.handleRetryAfterLose());
 
     // Архив
     this.ui.el.btnUnlockArchive.addEventListener('click', () => this.handleUnlockArchive());
@@ -705,7 +714,10 @@ class UlikaDnyaApp {
 
     audio.playBadgeCrack();
     tma.haptic('error');
-    this.ui.renderLives(this.state.lives, this.state.maxLives, { animateLoss: true });
+    this.ui.renderLives(this.state.lives, this.state.maxLives, {
+      animateLoss: true,
+      baseMaxLives: this.state.baseMaxLives,
+    });
     const badgePos = this.ui.getLifeBadgeCenter(this.state.lives);
     this.canvas.burst(badgePos.x, badgePos.y, '#EF4444', 18);
     this.canvas.burst(badgePos.x, badgePos.y, '#EBC878', 10);
@@ -915,7 +927,10 @@ class UlikaDnyaApp {
     }
 
     this.state.adHintsUsed += 1;
+    this.state.profile.adsWatchedTotal = (this.state.profile.adsWatchedTotal || 0) + 1;
+    this.state.saveProfile();
     this.state.saveSession();
+    this.syncFromServer();
 
     const card = this.state.puzzle.cards[hint.index];
     const verdict = hint.isEvidence ? 'УЛИКА' : 'ЧИСТ';
@@ -946,6 +961,8 @@ class UlikaDnyaApp {
     }
 
     this.state.adRevivesUsed += 1;
+    this.state.profile.adsWatchedTotal = (this.state.profile.adsWatchedTotal || 0) + 1;
+    this.state.saveProfile();
     this.state.lives = 1;
     if (this.state.timeLimitSec > 0 && this.state.elapsedSec >= this.state.timeLimitSec) {
       this.state.timeLimitSec += 45;
@@ -956,11 +973,135 @@ class UlikaDnyaApp {
     this.state.saveSession();
 
     this.ui.closeLoseModal();
-    this.ui.renderLives(this.state.lives, this.state.maxLives);
+    this.ui.renderLives(this.state.lives, this.state.maxLives, { baseMaxLives: this.state.baseMaxLives });
     this.ui.syncBoard(this.state);
     this.startTimer();
     audio.playCardFlip(1);
     tma.haptic('success');
+    this.syncFromServer();
+  }
+
+  async handleRetryAfterLose() {
+    if (this.busy) return;
+    const nextRetry = (this.state.retryCount || 0) + 1;
+
+    // 1-й повтор бесплатный, 2-й и последующие — за просмотр рекламы!
+    if (nextRetry >= 2) {
+      this.busy = true;
+      audio.playTypewriter();
+      tma.haptic('select');
+      const adRes = await monetization.showRewardedAd('Повторная попытка расследования');
+      this.busy = false;
+      if (!adRes.rewarded) {
+        this.ui.showToast(adRes.message || 'Для повторной попытки нужно досмотреть рекламу');
+        return;
+      }
+      this.state.profile.adsWatchedTotal = (this.state.profile.adsWatchedTotal || 0) + 1;
+      this.state.saveProfile();
+      this.syncFromServer();
+    } else {
+      audio.playTypewriter();
+      tma.haptic('select');
+    }
+
+    this.ui.closeLoseModal();
+    this.state._justRetried = true;
+    this.startCase(this.state.caseNumber, this.state.mode, this.state.difficulty, {
+      resumeIfSaved: false,
+      retryCount: nextRetry,
+    });
+    this._pushSessionToServer(false);
+  }
+
+  _renderCareerTasks() {
+    const listEl = this.ui.el.careerTasksList;
+    if (!listEl) return;
+    const done = new Set(this.state.profile.completedTasks || []);
+    const tasks = [
+      { id: 'task_tg_sub', title: 'Подписка на Telegram-канал', reward: 0.5, kind: 'tg' },
+      { id: 'task_tiktok', title: 'Переход в TikTok игры', reward: 0.5, kind: 'tiktok' },
+      { id: 'task_3_cases', title: `Раскрыть 3 дела (${Math.min(3, this.state.profile.totalSolved || 0)}/3)`, reward: 1.0, kind: 'cases', ready: (this.state.profile.totalSolved || 0) >= 3 },
+      { id: 'task_5_ads', title: `Посмотреть 5 реклам (${Math.min(5, this.state.profile.adsWatchedTotal || 0)}/5)`, reward: 0.5, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 5 },
+    ];
+
+    listEl.innerHTML = tasks
+      .map((t) => {
+        const isDone = done.has(t.id);
+        return `
+          <div class="task-row ${isDone ? 'is-done' : ''}">
+            <div class="task-info">
+              <strong>${t.title}</strong>
+              <span class="task-reward tabular-nums">+${t.reward.toFixed(1)} ★</span>
+            </div>
+            <button type="button" class="btn-3d ${isDone ? 'btn-ghost' : 'btn-amber'} btn-compact" data-task-id="${t.id}" ${isDone ? 'disabled' : ''}>
+              ${isDone ? 'ГОТОВО' : 'ЗАБРАТЬ'}
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('button[data-task-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const task = tasks.find((t) => t.id === btn.dataset.taskId);
+        if (task) this._handleClaimTask(task);
+      });
+    });
+  }
+
+  async _handleClaimTask(task) {
+    if (this.busy) return;
+    const done = this.state.profile.completedTasks || [];
+    if (done.includes(task.id)) return;
+
+    if (task.kind === 'cases' || task.kind === 'ads') {
+      if (!task.ready) {
+        this.ui.showToast('Условие задания ещё не выполнено!');
+        return;
+      }
+    } else if (task.kind === 'tg') {
+      const res = await social.checkTgSubscription();
+      if (!res?.ok || !res.subscribed) {
+        this.ui.showToast(res?.error || 'Сначала подпишись на Telegram-канал игры, затем нажми снова');
+        return;
+      }
+    } else if (task.kind === 'tiktok') {
+      this.ui.showToast('Перейди по ссылке TikTok — проверка займёт 8 секунд...');
+      this.busy = true;
+      await new Promise((r) => setTimeout(r, 8000));
+      this.busy = false;
+    }
+
+    this.state.profile.completedTasks.push(task.id);
+    this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + task.reward).toFixed(2));
+    await this.state.saveProfile();
+    this.syncFromServer();
+    audio.playVictory();
+    tma.haptic('success');
+    this.ui.showToast(`Задание выполнено! +${task.reward.toFixed(1)} ★`);
+    this.ui.openCareerModal(this.state);
+    this._renderCareerTasks();
+  }
+
+  async handleWithdrawGift() {
+    const bal = Number(this.state.profile.starsBalance || 0);
+    if (bal < 15) {
+      this.ui.showToast(`Минимум для вывода подарком Telegram — 15 ★ (у тебя ${bal.toFixed(1)} ★)`);
+      return;
+    }
+    const cost = bal >= 50 ? 50 : bal >= 25 ? 25 : 15;
+    const giftName = cost === 50 ? 'Подарок Telegram (50 ★)' : cost === 25 ? 'Роза / Подарок (25 ★)' : 'Мишка / Сердце (15 ★)';
+    const res = await social.requestWithdraw(cost, giftName);
+    if (res?.ok) {
+      this.state.profile.starsBalance = Number(res.newBalance ?? Math.max(0, bal - cost));
+      await this.state.saveProfile();
+      this.ui.openCareerModal(this.state);
+      audio.playVictory();
+      tma.haptic('success');
+      this.ui.showToast(`Заявка на «${giftName}» отправлена! Подарок придёт в Telegram.`);
+    } else {
+      this.ui.showToast(res?.error || 'Не удалось оформить заявку на вывод');
+    }
   }
 
   /* ==================== ЛИДЕРБОРД ==================== */
@@ -1238,7 +1379,9 @@ class UlikaDnyaApp {
       return;
     }
     this.state.profile.safeAdUsedCase = this.state.todayCase;
+    this.state.profile.adsWatchedTotal = (this.state.profile.adsWatchedTotal || 0) + 1;
     this.state.saveProfile();
+    this.syncFromServer();
     this.safeGame.reset(this.state.todayCase);
     audio.playDialTick();
     this.ui.showToast('Новые отмычки готовы — у тебя ещё 5 попыток!');

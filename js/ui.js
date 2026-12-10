@@ -182,6 +182,9 @@ export class GameUI {
       careerTokens: document.getElementById('career-tokens'),
       careerShields: document.getElementById('career-shields'),
       careerMinigames: document.getElementById('career-minigames'),
+      careerStarsBal: document.getElementById('career-stars-bal'),
+      btnWithdrawGift: document.getElementById('btn-withdraw-gift'),
+      careerTasksList: document.getElementById('career-tasks-list'),
       careerRefsCount: document.getElementById('career-refs-count'),
       careerRefsList: document.getElementById('career-refs-list'),
       careerBonusCard: document.getElementById('career-bonus-card'),
@@ -210,6 +213,7 @@ export class GameUI {
       btnRestoreLife: document.getElementById('btn-restore-life'),
       btnRestoreLifeText: document.getElementById('btn-restore-life-text'),
       btnRestart: document.getElementById('btn-restart'),
+      btnRestartText: document.getElementById('btn-restart-text'),
 
       archiveModal: document.getElementById('archive-modal'),
       archTabCampaign: document.getElementById('arch-tab-campaign'),
@@ -378,7 +382,12 @@ export class GameUI {
       ? state.formatTime(Math.max(0, state.timeLimitSec - state.elapsedSec))
       : state.formatTime();
     this.renderTimer(timerDisplay);
-    this.renderLives(state.lives, state.maxLives, { resetTracking: true });
+    this.renderLives(state.lives, state.maxLives, {
+      resetTracking: true,
+      baseMaxLives: state.baseMaxLives || state.maxLives,
+      animateLockout: Boolean(state._justRetried),
+    });
+    state._justRetried = false;
     this.renderDuelBanner(state);
     this.renderHardcoreToggle(state);
   }
@@ -409,18 +418,21 @@ export class GameUI {
     }
   }
 
-  renderLives(lives, maxLives = 3, { animateLoss = false, resetTracking = false } = {}) {
+  renderLives(lives, maxLives = 3, { animateLoss = false, resetTracking = false, baseMaxLives = maxLives, animateLockout = false } = {}) {
     if (!this.el.lives) return;
+    const totalSlots = Math.max(baseMaxLives, maxLives);
     const lostIdx = !resetTracking && animateLoss && this._lastLives !== null && lives < this._lastLives
       ? lives
       : -1;
     this._lastLives = lives;
 
     let html = '';
-    for (let i = 0; i < maxLives; i++) {
-      const active = i < lives;
-      const shattering = i === lostIdx;
-      html += `<span class="life-badge ${active ? 'is-active' : 'is-lost'} ${shattering ? 'is-shattering' : ''}" data-life-idx="${i}" aria-hidden="true">${getUiIcon('badge')}</span>`;
+    for (let i = 0; i < totalSlots; i++) {
+      const isLockedOut = i >= maxLives;
+      const active = !isLockedOut && i < lives;
+      const shattering = !isLockedOut && i === lostIdx;
+      const crossing = isLockedOut && animateLockout && i === maxLives;
+      html += `<span class="life-badge ${isLockedOut ? 'is-locked-out' : active ? 'is-active' : 'is-lost'} ${shattering ? 'is-shattering' : ''} ${crossing ? 'is-crossing-out' : ''}" data-life-idx="${i}" aria-hidden="true">${getUiIcon('badge')}</span>`;
     }
     this.el.lives.innerHTML = html;
     this.el.lives.setAttribute('aria-label', `Репутация: ${lives} из ${maxLives}`);
@@ -1686,12 +1698,37 @@ export class GameUI {
     if (this.el.careerTokens) this.el.careerTokens.textContent = String(state.profile.insightTokens || 0);
     if (this.el.careerShields) this.el.careerShields.textContent = String(state.profile.streakShields || 0);
     if (this.el.careerMinigames) this.el.careerMinigames.textContent = String(state.profile.cardMinigamesWon || 0);
+    if (this.el.careerStarsBal) {
+      this.el.careerStarsBal.textContent = `${Number(state.profile.starsBalance || 0).toFixed(1)} ★`;
+    }
+    if (this.el.btnWithdrawGift) {
+      const bal = Number(state.profile.starsBalance || 0);
+      this.el.btnWithdrawGift.textContent = bal >= 15 ? 'Вывести подарок' : 'Вывести (от 15 ★)';
+    }
     if (this.el.careerRefsCount) this.el.careerRefsCount.textContent = String(state.profile.referralsCount || 0);
     if (this.el.careerRefsList) {
-      const names = state.profile.referralNames || [];
-      if (names.length > 0) {
+      const details = state.profile.referralDetails || [];
+      if (details.length > 0) {
         this.el.careerRefsList.hidden = false;
-        this.el.careerRefsList.textContent = `Подтверждённые напарники: ${names.join(', ')}`;
+        this.el.careerRefsList.innerHTML = details
+          .map((d) => {
+            const pctCases = Math.min(100, Math.round((d.casesSolved / (d.reqCases || 3)) * 100));
+            const pctAds = Math.min(100, Math.round((d.adsWatched / (d.reqAds || 3)) * 100));
+            const totalPct = d.qualified ? 100 : Math.round((pctCases + pctAds) / 2);
+            return `
+              <div class="ref-detail-row ${d.qualified ? 'is-qualified' : ''}">
+                <div class="ref-detail-head">
+                  <strong>${d.name}</strong>
+                  <span class="ref-detail-earn tabular-nums">${d.qualified ? `+${Number(d.starsEarned || 0).toFixed(2)} ★` : 'Квалификация'}</span>
+                </div>
+                <div class="ref-detail-meta tabular-nums">
+                  Дел: ${d.casesSolved}/${d.reqCases || 3} · Реклам: ${d.adsWatched}/${d.reqAds || 3}
+                </div>
+                <div class="ref-detail-bar"><span style="width:${totalPct}%"></span></div>
+              </div>
+            `;
+          })
+          .join('');
       } else {
         this.el.careerRefsList.hidden = true;
       }
@@ -1752,6 +1789,13 @@ export class GameUI {
         revivesLeft > 0
           ? `Восстановить жетон (${revivesLeft}/1)`
           : 'Лимит восстановления исчерпан';
+    }
+    if (this.el.btnRestartText) {
+      const nextLives = Math.max(1, (state.baseMaxLives || 3) - (state.retryCount + 1));
+      this.el.btnRestartText.textContent =
+        state.retryCount === 0
+          ? `Повторить бесплатно (${nextLives} ж.)`
+          : `Повторить за рекламу (${nextLives} ж.)`;
     }
     if (!this.el.loseModal.open) this.el.loseModal.showModal();
   }

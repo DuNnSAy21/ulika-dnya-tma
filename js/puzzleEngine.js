@@ -795,10 +795,17 @@ function solveAndPopulateSector(sector, cards, clues, usedTexts, typeCounts, clu
         const repeatCount = typeCounts.get(cand.type) || 0;
         let score = cand.weight * 14 - repeatCount * 18;
 
-        // Динамическая сложность: в зависимости от номера дела (challengeTier)
-        // расклады бывают то чуть мягче, то по-настоящему каверзные (многошаговые, где легко ошибиться!)
-        const trickyDay = isHard || ((sector.caseSeedHint || 0) % 3 !== 0);
-        if (trickyDay) {
+        // Динамическая сложность + скрытое усложнение при повторных попытках (hiddenBoost >= 1)
+        const boost = sector.hiddenBoost || 0;
+        const trickyDay = isHard || boost > 0 || ((sector.caseSeedHint || 0) % 3 !== 0);
+        if (boost > 0) {
+          // Скрыто усложняем: приоритет многошаговым связкам (0 или 1 новый вывод), штрафуем лёгкие подсказки!
+          if (cand.type === 'same_as_neighbor' || cand.type === 'neighbors4') score -= 18 * boost;
+          if (newlyDeducible === 1) score += 78;
+          else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * (66 + boost * 10);
+          else if (newlyDeducible === 2) score += 32;
+          else score += 6 - newlyDeducible * 6;
+        } else if (trickyDay) {
           if (newlyDeducible === 1) score += 70;
           else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * 58;
           else if (newlyDeducible === 2) score += 42;
@@ -1116,6 +1123,7 @@ export function generatePuzzle(caseNumber, mode = 'daily', difficulty = 'standar
       cols,
       rows,
       caseSeedHint: caseNumber + secIdx,
+      hiddenBoost: Number(opts.hiddenDifficultyBoost || 0),
     };
     sectors.push(sector);
     solveAndPopulateSector(sector, cards, clues, usedTexts, typeCounts, clueRng, isHard);

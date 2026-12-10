@@ -33,6 +33,16 @@ const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
 const BOT_USERNAME = (process.env.BOT_USERNAME || 'ulikadnya_bot').trim().replace(/^@/, '');
 const WEBAPP_URL = (process.env.WEBAPP_URL || `http://localhost:${PORT}`).trim();
 const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
+const TG_CHANNEL_ID = (process.env.TG_CHANNEL_ID || '').trim(); // например @ulikadnya_news
+const TG_CHANNEL_URL = (process.env.TG_CHANNEL_URL || '').trim();
+const TIKTOK_URL = (process.env.TIKTOK_URL || '').trim();
+const ADMIN_CHAT_ID = (process.env.ADMIN_CHAT_ID || '').trim();
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+
+const REF_REQ_CASES = 3;
+const REF_REQ_ADS = 3;
+const REF_QUALIFY_STARS = 2.0;
 
 // Дело #1 начинается с 11 декабря 2026 (единая смена дня в 00:00 МСК, синхронизировано с js/puzzleEngine.js)
 const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
@@ -83,10 +93,11 @@ function loadDb() {
       const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
       return {
         players: parsed.players || {},
-        referredUsers: parsed.referredUsers || {}, // { [invitedUserId]: { referrerId, name, at } } — НАВСЕГДА 1 раз!
+        referredUsers: parsed.referredUsers || {}, // { [invitedUserId]: { referrerId, name, at, qualified, starsGenerated } }
         lastBroadcastCase: parsed.lastBroadcastCase || getTodayCaseNumber(),
         lastSoonAlertCase: parsed.lastSoonAlertCase || 0,
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+        withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
         bonusLinks: parsed.bonusLinks || {},
       };
     }
@@ -99,16 +110,62 @@ function loadDb() {
     lastBroadcastCase: getTodayCaseNumber(),
     lastSoonAlertCase: 0,
     payments: [],
+    withdrawals: [],
     bonusLinks: {},
   };
 }
 
 let db = loadDb();
+let upstashSaveTimer = null;
+
+async function loadDbFromUpstash() {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) return;
+  try {
+    const resp = await fetch(`${UPSTASH_URL}/get/ulika_dnya_db_v1`, {
+      headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
+    });
+    if (resp.ok) {
+      const json = await resp.json();
+      if (json?.result) {
+        const parsed = JSON.parse(json.result);
+        db = {
+          players: parsed.players || {},
+          referredUsers: parsed.referredUsers || {},
+          lastBroadcastCase: parsed.lastBroadcastCase || getTodayCaseNumber(),
+          lastSoonAlertCase: parsed.lastSoonAlertCase || 0,
+          payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+          withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
+          bonusLinks: parsed.bonusLinks || {},
+        };
+        console.log('[DB] Загружена постоянная база из Upstash Redis');
+      }
+    }
+  } catch (err) {
+    console.warn('[DB] Upstash load error:', err.message);
+  }
+}
+
+loadDbFromUpstash();
+
 function saveDb() {
   try {
     fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf8');
   } catch (err) {
     console.error('[DB] save failed:', err.message);
+  }
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    clearTimeout(upstashSaveTimer);
+    upstashSaveTimer = setTimeout(async () => {
+      try {
+        await fetch(`${UPSTASH_URL}/set/ulika_dnya_db_v1`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
+          body: JSON.stringify(db),
+        });
+      } catch (err) {
+        console.warn('[DB] Upstash save error:', err.message);
+      }
+    }, 600);
   }
 }
 
@@ -494,11 +551,17 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '6.0',
+      version: '7.0',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       starsReady: Boolean(BOT_TOKEN),
       todayCase: getTodayCaseNumber(),
+      tgChannelUrl: TG_CHANNEL_URL,
+      tgChannelConfigured: Boolean(TG_CHANNEL_ID && BOT_TOKEN),
+      tiktokUrl: TIKTOK_URL,
+      refReqCases: REF_REQ_CASES,
+      refReqAds: REF_REQ_ADS,
+      refQualifyStars: REF_QUALIFY_STARS,
     });
     return;
   }
@@ -529,7 +592,9 @@ const server = http.createServer(async (req, res) => {
     };
 
     const pendingRewards = prev.pendingRefRewards || 0;
+    const pendingStars = Number(prev.pendingStarsReward || 0);
     prev.pendingRefRewards = 0;
+    prev.pendingStarsReward = 0;
     prev.lastSeenAt = Date.now();
     if (body.name) prev.name = String(verifiedUser?.first_name || body.name).slice(0, 32);
     if (body.frame) prev.frame = body.frame;
@@ -537,19 +602,136 @@ const server = http.createServer(async (req, res) => {
     if (body.rating != null) prev.rating = Math.max(prev.rating || 0, Number(body.rating));
     if (body.streak != null) prev.streak = Number(body.streak);
     if (body.daysSolved != null) prev.daysSolved = Math.max(prev.daysSolved || 0, Number(body.daysSolved));
+    if (body.totalSolved != null) prev.totalSolved = Math.max(prev.totalSolved || 0, Number(body.totalSolved));
+    if (body.adsWatchedTotal != null) {
+      const prevAds = prev.adsWatchedTotal || 0;
+      const nextAds = Math.max(prevAds, Number(body.adsWatchedTotal));
+      const deltaAds = nextAds - prevAds;
+      prev.adsWatchedTotal = nextAds;
+
+      // Если игрок — квалифицированный реферал и посмотрел рекламу, его пригласивший получает 15% доли (~0.03 ★ за рекламу)
+      const refRec = db.referredUsers?.[userId];
+      if (deltaAds > 0 && refRec && refRec.qualified && db.players[refRec.referrerId]) {
+        const share = Number((deltaAds * 0.03).toFixed(2));
+        refRec.starsGenerated = Number(((refRec.starsGenerated || 0) + share).toFixed(2));
+        db.players[refRec.referrerId].pendingStarsReward = Number(
+          ((db.players[refRec.referrerId].pendingStarsReward || 0) + share).toFixed(2)
+        );
+      }
+    }
+    if (body.starsBalance != null) prev.starsBalance = Number(body.starsBalance);
+
+    // Проверяем квалификацию игрока как реферала (антифрод: нужно 3 дела + 3 рекламы!)
+    const myRefRec = db.referredUsers?.[userId];
+    if (
+      myRefRec &&
+      !myRefRec.qualified &&
+      (prev.totalSolved || 0) >= REF_REQ_CASES &&
+      (prev.adsWatchedTotal || 0) >= REF_REQ_ADS
+    ) {
+      myRefRec.qualified = true;
+      myRefRec.starsGenerated = Number(((myRefRec.starsGenerated || 0) + REF_QUALIFY_STARS).toFixed(2));
+      const inviter = db.players[myRefRec.referrerId];
+      if (inviter) {
+        inviter.pendingStarsReward = Number(((inviter.pendingStarsReward || 0) + REF_QUALIFY_STARS).toFixed(2));
+        if (BOT_TOKEN && /^\d+$/.test(myRefRec.referrerId)) {
+          tgApi('sendMessage', {
+            chat_id: myRefRec.referrerId,
+            text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${prev.name}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} рекламы.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 15% от его дальнейшей рекламной активности!`,
+            parse_mode: 'HTML',
+          });
+        }
+      }
+    }
 
     db.players[userId] = prev;
     saveDb();
 
+    // Собираем детальную таблицу рефералов для окна «Агентурная сеть»
+    const referralDetails = (Array.isArray(prev.referrals) ? prev.referrals : []).map((rid) => {
+      const rp = db.players[rid] || {};
+      const rec = db.referredUsers?.[rid] || {};
+      return {
+        userId: rid,
+        name: rp.name || rec.name || 'Детектив',
+        casesSolved: rp.totalSolved || 0,
+        adsWatched: rp.adsWatchedTotal || 0,
+        reqCases: REF_REQ_CASES,
+        reqAds: REF_REQ_ADS,
+        qualified: Boolean(rec.qualified),
+        starsEarned: Number(rec.starsGenerated || 0),
+      };
+    });
+
     sendJson(res, 200, {
       ok: true,
-      referralsCount: Array.isArray(prev.referrals) ? prev.referrals.length : 0,
+      referralsCount: referralDetails.length,
       referralNames: Array.isArray(prev.referralNames) ? prev.referralNames.slice(-15) : [],
+      referralDetails,
       pendingRefRewards: pendingRewards,
+      pendingStarsReward: pendingStars,
       referredBy: (db.referredUsers && db.referredUsers[userId]?.referrerId) || prev.referredBy || null,
       sessions: prev.sessions || {},
       activeBonusLink: prev.activeBonusLink && prev.activeBonusLink.expiresAt > Date.now() ? prev.activeBonusLink : null,
     });
+    return;
+  }
+
+  // API: Проверка подписки на Telegram-канал (через Bot API getChatMember)
+  if (url.pathname === '/api/task/check-tg' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    if (!BOT_TOKEN || !TG_CHANNEL_ID) {
+      sendJson(res, 200, { ok: false, subscribed: false, error: 'Канал ещё не привязан в настройках сервера (TG_CHANNEL_ID)' });
+      return;
+    }
+    const resCheck = await tgApi('getChatMember', { chat_id: TG_CHANNEL_ID, user_id: Number(userId) });
+    const status = resCheck?.result?.status || '';
+    const subscribed = ['member', 'administrator', 'creator'].includes(status);
+    sendJson(res, 200, { ok: true, subscribed });
+    return;
+  }
+
+  // API: Заявка на вывод Звёзд подарком Telegram (15 ★ / 25 ★ / 50 ★)
+  if (url.pathname === '/api/withdraw/request' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    const starsCost = Number(body.stars || 0);
+    const giftName = String(body.giftName || 'Подарок Telegram').slice(0, 48);
+    if (!userId || ![15, 25, 50].includes(starsCost)) {
+      sendJson(res, 400, { ok: false, error: 'Неверная сумма вывода (доступно 15, 25 или 50 ★)' });
+      return;
+    }
+    const player = db.players[userId];
+    if (!player || Number(player.starsBalance || 0) < starsCost) {
+      sendJson(res, 200, { ok: false, error: 'Недостаточно Звёзд на балансе' });
+      return;
+    }
+    player.starsBalance = Number((player.starsBalance - starsCost).toFixed(2));
+    if (!Array.isArray(db.withdrawals)) db.withdrawals = [];
+    const reqObj = {
+      id: `wd_${Date.now()}`,
+      userId,
+      name: player.name || 'Детектив',
+      username: player.username || '',
+      stars: starsCost,
+      giftName,
+      status: 'pending',
+      at: new Date().toISOString(),
+    };
+    db.withdrawals.push(reqObj);
+    saveDb();
+
+    if (BOT_TOKEN && ADMIN_CHAT_ID) {
+      tgApi('sendMessage', {
+        chat_id: ADMIN_CHAT_ID,
+        text: `<b>ЗАЯВКА НА ВЫВОД ПОДАРКОМ</b>\n\nИгрок: <b>${reqObj.name}</b> (@${reqObj.username || 'нет'}, ID: <code>${userId}</code>)\nПодарок: <b>${giftName} (${starsCost} ★)</b>\nДел: ${player.totalSolved || 0} | Реклам: ${player.adsWatchedTotal || 0} | Рефералов: ${(player.referrals || []).length}`,
+        parse_mode: 'HTML',
+      });
+    }
+    sendJson(res, 200, { ok: true, newBalance: player.starsBalance, request: reqObj });
     return;
   }
 

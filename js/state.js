@@ -183,7 +183,12 @@ export function createInitialProfile() {
     cardMinigamesWon: 0,
     referralsCount: 0,
     referralNames: [],
+    referralDetails: [], // [{ userId, name, casesSolved, adsWatched, qualified, starsEarned }]
     referredBy: null,
+    starsBalance: 0, // Баланс заработанных Звёзд (может быть дробным, например 0.5 ★)
+    adsWatchedTotal: 0,
+    completedTasks: [], // ID выполненных заданий в профиле
+    withdrawRequests: [],
     duelsWon: 0,
     safeCrackedCase: 0,
     safeAdUsedCase: 0,
@@ -217,8 +222,10 @@ export class GameState {
     this.revealed = new Set();
     this.selectedCell = null;
     this.inspectedCell = null;
+    this.baseMaxLives = MAX_LIVES;
     this.maxLives = MAX_LIVES;
     this.lives = MAX_LIVES;
+    this.retryCount = 0; // 0 = первая игра, 1 = 1-й повтор (бесплатный, −1 жизнь), 2+ = за рекламу (−2 жизни)
     this.mistakes = 0;
     this.adHintsUsed = 0;
     this.adRevivesUsed = 0;
@@ -274,7 +281,12 @@ export class GameState {
         ownedStamps: Array.isArray(saved.ownedStamps) ? Array.from(new Set(['classic', ...saved.ownedStamps])) : ['classic'],
         campaignSeasonCleared: Array.isArray(saved.campaignSeasonCleared) ? saved.campaignSeasonCleared.slice() : [],
         referralNames: Array.isArray(saved.referralNames) ? saved.referralNames.slice() : [],
+        referralDetails: Array.isArray(saved.referralDetails) ? saved.referralDetails.slice() : [],
+        completedTasks: Array.isArray(saved.completedTasks) ? saved.completedTasks.slice() : [],
+        withdrawRequests: Array.isArray(saved.withdrawRequests) ? saved.withdrawRequests.slice() : [],
         bonusLinksClaimed: Array.isArray(saved.bonusLinksClaimed) ? saved.bonusLinksClaimed.slice() : [],
+        starsBalance: Number(saved.starsBalance || 0),
+        adsWatchedTotal: Number(saved.adsWatchedTotal || 0),
         lastVisitAt: Date.now(),
       };
       if (this.profile.vipUnlocked && !this.profile.ownedThemes.includes('gold')) {
@@ -328,6 +340,8 @@ export class GameState {
       inspectedCell: this.inspectedCell,
       lives: this.lives,
       maxLives: this.maxLives,
+      baseMaxLives: this.baseMaxLives,
+      retryCount: this.retryCount || 0,
       mistakes: this.mistakes,
       adHintsUsed: this.adHintsUsed,
       adRevivesUsed: this.adRevivesUsed,
@@ -430,7 +444,7 @@ export class GameState {
     return (Math.imul(salt, 2654435761) ^ Math.imul(caseNumber, 1597334677) ^ mCode) >>> 0;
   }
 
-  startCase(caseNumber, mode = 'daily', difficulty = this.difficulty, { resumeIfSaved = true, campaignLevel = null, forceNewSeed = false } = {}) {
+  startCase(caseNumber, mode = 'daily', difficulty = this.difficulty, { resumeIfSaved = true, campaignLevel = null, forceNewSeed = false, retryCount = null } = {}) {
     this.mode = mode;
     if (mode === 'campaign') {
       const season = this.getCurrentCampaignSeason();
@@ -444,16 +458,24 @@ export class GameState {
     this.caseNumber = this.campaignLevel ? this.campaignLevel.id : caseNumber;
 
     const saved = resumeIfSaved ? this.loadSavedSession(this.caseNumber, mode, resolvedDiff) : null;
+    this.retryCount = retryCount !== null ? retryCount : (saved?.retryCount || 0);
 
-    if (saved && typeof saved.variantSeed === 'number') {
+    if (saved && typeof saved.variantSeed === 'number' && retryCount === null) {
       this.variantSeed = saved.variantSeed;
+    } else if (this.retryCount > 0) {
+      // При каждом повторе после проигрыша генерируем СОВЕРШЕННО ДРУГОЙ расклад, чтобы нельзя было запомнить!
+      const baseDet = this._computeDeterministicVariantSeed(this.caseNumber, mode);
+      this.variantSeed = (baseDet ^ Math.imul(this.retryCount, 0x9E3779B9) ^ (Date.now() & 0xFFFF)) >>> 0;
     } else if (forceNewSeed && mode === 'night') {
       this.variantSeed = ((this.profile.playerSalt || 1337) ^ (Date.now() & 0xFFFFFF)) >>> 0;
     } else {
       this.variantSeed = this._computeDeterministicVariantSeed(this.caseNumber, mode);
     }
 
-    const genOpts = { variantSeed: this.variantSeed };
+    const genOpts = {
+      variantSeed: this.variantSeed,
+      hiddenDifficultyBoost: this.retryCount, // Скрыто повышаем сложность при повторных попытках!
+    };
     if (this.campaignLevel) {
       genOpts.gridSize = this.campaignLevel.gridSize;
       genOpts.customScenario = {
@@ -464,7 +486,9 @@ export class GameState {
     }
 
     this.puzzle = generatePuzzle(this.caseNumber, mode, resolvedDiff, genOpts);
-    this.maxLives = this.campaignLevel ? this.campaignLevel.maxLives : resolvedDiff === 'hard' ? HARD_MAX_LIVES : MAX_LIVES;
+    this.baseMaxLives = this.campaignLevel ? this.campaignLevel.maxLives : resolvedDiff === 'hard' ? HARD_MAX_LIVES : MAX_LIVES;
+    // Каждый повтор после проигрыша навсегда убирает 1 жизнь в этом деле: 3 -> 2 -> 1!
+    this.maxLives = Math.max(1, this.baseMaxLives - this.retryCount);
     this.timeLimitSec = this.campaignLevel ? this.campaignLevel.timeLimitSec || 0 : 0;
 
     const validSaved =
@@ -724,6 +748,11 @@ export class GameState {
       this.profile.totalSolved += 1;
       if (this.mistakes === 0) this.profile.perfectCases += 1;
       if (this.difficulty === 'hard') this.profile.hardSolved += 1;
+      // Честное начисление Звёзд за игру (сбалансировано под рекламную экономику!)
+      const earnedStars = this.mode === 'daily' && isFirstTimeDaily
+        ? (this.difficulty === 'hard' ? 0.3 : 0.2)
+        : 0.1;
+      this.profile.starsBalance = Number(((this.profile.starsBalance || 0) + earnedStars).toFixed(2));
     }
 
     this.profile.xp += earnedXp;

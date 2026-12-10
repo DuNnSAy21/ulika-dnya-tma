@@ -7991,3 +7991,155 @@ body.is-night-shift .btn-night.is-active {
   font-size: 11px;
   color: #F7D47A;
 }
+
+
+/* --- Зачёркивание потерянной жизни при повторной попытке --- */
+.life-badge.is-locked-out {
+  position: relative;
+  opacity: 0.38;
+  filter: grayscale(0.85);
+}
+
+.life-badge.is-locked-out::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 2.5px;
+  background: #E5484D;
+  border-radius: 2px;
+  transform: translateY(-50%) rotate(-32deg);
+  box-shadow: 0 0 6px rgba(229, 72, 77, 0.7);
+}
+
+.life-badge.is-crossing-out::after {
+  animation: lifeCrossOut 520ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes lifeCrossOut {
+  0% { transform: translateY(-50%) rotate(-32deg) scaleX(0); opacity: 0; }
+  60% { transform: translateY(-50%) rotate(-32deg) scaleX(1.2); opacity: 1; }
+  100% { transform: translateY(-50%) rotate(-32deg) scaleX(1); opacity: 1; }
+}
+
+/* --- Кошелёк Звёзд, задания и детали рефералов --- */
+.stars-wallet-card {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(66, 46, 20, 0.8), rgba(28, 19, 10, 0.92));
+  border: 1px solid rgba(240, 198, 108, 0.45);
+}
+
+.stars-wallet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.stars-wallet-bal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #F6E6C6;
+}
+
+.stars-wallet-bal strong {
+  color: #F7D47A;
+  font-size: 15px;
+}
+
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(20, 14, 10, 0.78);
+  border: 1px solid rgba(214, 169, 92, 0.25);
+}
+
+.task-row.is-done {
+  opacity: 0.62;
+}
+
+.task-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #EFE2C6;
+}
+
+.task-reward {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #F5C968;
+  font-weight: 700;
+}
+
+.referral-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ref-detail-row {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(14, 10, 7, 0.72);
+  border: 1px solid rgba(214, 169, 92, 0.22);
+}
+
+.ref-detail-row.is-qualified {
+  border-color: rgba(73, 184, 130, 0.5);
+}
+
+.ref-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #F2E4C8;
+}
+
+.ref-detail-earn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #F5C968;
+  font-weight: 700;
+}
+
+.ref-detail-meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(235, 218, 188, 0.74);
+  margin: 3px 0 4px;
+}
+
+.ref-detail-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.ref-detail-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #C89232, #49B882);
+  border-radius: inherit;
+}

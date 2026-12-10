@@ -16,7 +16,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <!-- Профессиональный экран загрузки дела (убирает резкое появление интерфейса) -->
@@ -435,7 +435,25 @@
       <span id="career-minigames" class="career-forensic-val tabular-nums">0</span>
     </div>
 
-    <!-- Реферальная программа -->
+    <!-- Баланс Звёзд и вывод подарком Telegram -->
+    <div class="stars-wallet-card">
+      <div class="stars-wallet-top">
+        <div class="stars-wallet-bal">
+          <span class="icon-inline accent-amber" data-icon="star"></span>
+          <span>Баланс: <strong id="career-stars-bal" class="tabular-nums">0.0 ★</strong></span>
+        </div>
+        <button id="btn-withdraw-gift" type="button" class="btn-3d btn-amber btn-compact">Вывести (от 15 ★)</button>
+      </div>
+      <p class="referral-card-desc">
+        Зарабатывай Звёзды за дела, кроссворд, задания и активных друзей. Вывод — подарками Telegram (15 / 25 / 50 ★).
+      </p>
+    </div>
+
+    <!-- Лёгкие задания за Звёзды -->
+    <div class="career-section-title">ЗАДАНИЯ ЗА ЗВЁЗДЫ</div>
+    <div id="career-tasks-list" class="tasks-list"></div>
+
+    <!-- Реферальная программа с деталями антифрода -->
     <div class="referral-card">
       <span class="referral-pin" aria-hidden="true"></span>
       <div class="referral-card-top">
@@ -446,9 +464,9 @@
         <button id="btn-invite-friend" type="button" class="btn-3d btn-amber btn-compact">Пригласить</button>
       </div>
       <p class="referral-card-desc">
-        За каждого друга: <strong>+150 XP, +1 Щит серии, +2 Интуиции</strong>. За 3 друзей — рамка «Глава Агентства»!
+        Когда друг раскроет <strong>3 дела</strong> и посмотрит <strong>3 рекламы</strong>, ты получишь <strong>+2.0 ★</strong> + <strong>15%</strong> с его дальнейших реклам (+150 XP, +1 Щит, +2 Интуиции)!
       </p>
-      <div id="career-refs-list" class="referral-names" hidden></div>
+      <div id="career-refs-list" class="referral-details-list" hidden></div>
     </div>
 
     <div id="career-bonus-card" class="bonus-drop-card" hidden>
@@ -591,7 +609,7 @@
       </button>
       <button id="btn-restart" type="button" class="btn-3d btn-ghost">
         <span class="btn-icon" data-icon="refresh"></span>
-        <span>Начать заново</span>
+        <span id="btn-restart-text">Повторить (бесплатно · −1 жизнь)</span>
       </button>
     </div>
   </dialog>
@@ -677,6 +695,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>
