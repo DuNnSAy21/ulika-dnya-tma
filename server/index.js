@@ -34,8 +34,9 @@ const BOT_USERNAME = (process.env.BOT_USERNAME || 'ulikadnya_bot').trim().replac
 const WEBAPP_URL = (process.env.WEBAPP_URL || `http://localhost:${PORT}`).trim();
 const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
 
-// Дело #1 начинается с 11 декабря 2026 (синхронизировано с js/puzzleEngine.js)
+// Дело #1 начинается с 11 декабря 2026 (единая смена дня в 00:00 МСК, синхронизировано с js/puzzleEngine.js)
 const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
+const MSK_OFFSET_MS = 3 * 3600 * 1000;
 
 const STARS_ITEMS = {
   theme_midnight: { title: 'Стиль «Полуночный архив»', desc: 'Тёмно-синяя кожа и серебристая отделка', stars: 50 },
@@ -71,8 +72,9 @@ const BONUS_MINIGAMES_POOL = [
 ];
 
 function getTodayCaseNumber(date = new Date()) {
-  const currentUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.max(1, Math.floor((currentUtc - GAME_EPOCH_UTC) / 86400000) + 1);
+  const msk = new Date(date.getTime() + MSK_OFFSET_MS);
+  const currentDayUtc = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate());
+  return Math.max(1, Math.floor((currentDayUtc - GAME_EPOCH_UTC) / 86400000) + 1);
 }
 
 function loadDb() {
@@ -492,6 +494,7 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
+      version: '5.0',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       starsReady: Boolean(BOT_TOKEN),
@@ -818,7 +821,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   const ext = path.extname(safePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  const noCacheExts = new Set(['.html', '.css', '.js', '.json']);
+  const headers = {
+    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    ...(noCacheExts.has(ext)
+      ? { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' }
+      : { 'Cache-Control': 'public, max-age=86400' }),
+  };
+  res.writeHead(200, headers);
   fs.createReadStream(safePath).pipe(res);
 });
 

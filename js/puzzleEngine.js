@@ -297,18 +297,21 @@ export function mulberry32(seed) {
   };
 }
 
-// ДЕЛО #1 с первого дня запуска (11 декабря 2026)
+// ДЕЛО #1 с первого дня запуска (11 декабря 2026, смена дня ровно в 00:00 МСК)
 export const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
+const MSK_OFFSET_MS = 3 * 3600 * 1000;
 
 export function getTodayCaseNumber(date = new Date()) {
-  const currentUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.floor((currentUtc - GAME_EPOCH_UTC) / 86400000);
+  const msk = new Date(date.getTime() + MSK_OFFSET_MS);
+  const currentDayUtc = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate());
+  const diffDays = Math.floor((currentDayUtc - GAME_EPOCH_UTC) / 86400000);
   return Math.max(1, diffDays + 1);
 }
 
 export function getMsUntilNextCase(now = new Date()) {
-  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
-  return Math.max(0, nextMidnight.getTime() - now.getTime());
+  const msk = new Date(now.getTime() + MSK_OFFSET_MS);
+  const nextMidnightMskUtc = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate() + 1) - MSK_OFFSET_MS;
+  return Math.max(0, nextMidnightMskUtc - now.getTime());
 }
 
 export function pickReserveCharacter(usedIds = []) {
