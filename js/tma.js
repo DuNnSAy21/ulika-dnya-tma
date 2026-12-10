@@ -10,7 +10,7 @@ class TelegramBridge {
     this.isMock = !this.tg || !this.tg.initData;
     this.initialized = false;
     this.hapticsEnabled = true;
-    this.botUsername = (typeof window !== 'undefined' && window.APP_CONFIG?.botUsername) || 'ulika_dnya_bot';
+    this.botUsername = (typeof window !== 'undefined' && window.APP_CONFIG?.botUsername) || 'ulikadnya_bot';
     this.apiBase = (typeof window !== 'undefined' && window.APP_CONFIG?.apiBase) || '';
   }
 

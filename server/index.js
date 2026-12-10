@@ -30,7 +30,7 @@ if (fs.existsSync(envPath)) {
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const BOT_USERNAME = process.env.BOT_USERNAME || 'ulika_dnya_bot';
+const BOT_USERNAME = process.env.BOT_USERNAME || 'ulikadnya_bot';
 const WEBAPP_URL = process.env.WEBAPP_URL || `http://localhost:${PORT}`;
 const ADSGRAM_BLOCK_ID = process.env.ADSGRAM_BLOCK_ID || '';
 
