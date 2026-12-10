@@ -137,7 +137,18 @@ export function computeCaseRating({ timeSec, mistakes, adHintsUsed, streak, diff
   return Math.round(raw * mult);
 }
 
+function hashStringToSalt(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || 'detective');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return (h & 0x7FFFFFFF) || 1337;
+}
+
 export function createInitialProfile() {
+  const user = tma.getUser();
   return {
     streak: 0,
     lastSolvedCase: 0,
@@ -187,7 +198,7 @@ export function createInitialProfile() {
     lastVisitAt: Date.now(),
     pendingBonusLink: null, // { token, gameType, url, maxActivations, expiresAt }
     bonusLinksClaimed: [],
-    playerSalt: Math.floor(Math.random() * 0x7FFFFFFF) || 1337,
+    playerSalt: hashStringToSalt(user.id),
   };
 }
 
@@ -273,6 +284,12 @@ export class GameState {
         this.profile.ownedFrames.push('agency_chief');
       }
     }
+    // Для Telegram-аккаунта ВСЕГДА привязываем playerSalt к user.id,
+    // чтобы на ПК и на телефоне одного аккаунта были 100% одинаковые карточки!
+    const user = tma.getUser();
+    if (user.isTelegram && user.id) {
+      this.profile.playerSalt = hashStringToSalt(user.id);
+    }
     return this.profile;
   }
 
@@ -298,11 +315,10 @@ export class GameState {
     return `${mode}_${caseNumber}_${difficulty}`;
   }
 
-  saveSession() {
-    if (!this.puzzle) return;
-    const map = this._getSessionMap();
+  getCurrentSessionPayload() {
+    if (!this.puzzle) return null;
     const key = this._sessionKey(this.caseNumber, this.mode, this.difficulty);
-    map[key] = {
+    const payload = {
       puzzleVersion: PUZZLE_ENGINE_VERSION,
       caseNumber: this.caseNumber,
       variantSeed: this.variantSeed || 0,
@@ -324,7 +340,14 @@ export class GameState {
       doneForensics: this.puzzle.cards.filter((c) => c.minigameDone).map((c) => c.index),
       savedAt: Date.now(),
     };
-    // Ограничиваем словарь 12 последними сессиями, чтобы не раздувать localStorage
+    return { key, payload };
+  }
+
+  saveSession() {
+    const entry = this.getCurrentSessionPayload();
+    if (!entry) return;
+    const map = this._getSessionMap();
+    map[entry.key] = entry.payload;
     const keys = Object.keys(map);
     if (keys.length > 12) {
       keys
@@ -336,6 +359,32 @@ export class GameState {
       localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
     } catch {
       // noop
+    }
+  }
+
+  mergeRemoteSessions(remoteSessions) {
+    if (!remoteSessions || typeof remoteSessions !== 'object') return;
+    const localMap = this._getSessionMap();
+    let changed = false;
+
+    for (const [key, remote] of Object.entries(remoteSessions)) {
+      if (!remote || remote.puzzleVersion !== PUZZLE_ENGINE_VERSION || !Array.isArray(remote.revealed)) continue;
+      const local = localMap[key];
+      const remoteScore = (remote.revealed.length || 0) * 10000 + (remote.elapsedSec || 0);
+      const localScore = local ? (local.revealed?.length || 0) * 10000 + (local.elapsedSec || 0) : -1;
+      // Берём сессию с большим прогрессом или более свежую
+      if (!local || remoteScore > localScore || (remote.savedAt || 0) > (local.savedAt || 0) + 3000) {
+        localMap[key] = remote;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      try {
+        localStorage.setItem(SESSIONS_KEY, JSON.stringify(localMap));
+      } catch {
+        // noop
+      }
     }
   }
 

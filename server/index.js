@@ -29,10 +29,10 @@ if (fs.existsSync(envPath)) {
 }
 
 const PORT = Number(process.env.PORT || 3000);
-const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const BOT_USERNAME = process.env.BOT_USERNAME || 'ulikadnya_bot';
-const WEBAPP_URL = process.env.WEBAPP_URL || `http://localhost:${PORT}`;
-const ADSGRAM_BLOCK_ID = process.env.ADSGRAM_BLOCK_ID || '';
+const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
+const BOT_USERNAME = (process.env.BOT_USERNAME || 'ulikadnya_bot').trim().replace(/^@/, '');
+const WEBAPP_URL = (process.env.WEBAPP_URL || `http://localhost:${PORT}`).trim();
+const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
 
 // Дело #1 начинается с 11 декабря 2026 (синхронизировано с js/puzzleEngine.js)
 const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
@@ -81,6 +81,7 @@ function loadDb() {
       const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
       return {
         players: parsed.players || {},
+        referredUsers: parsed.referredUsers || {}, // { [invitedUserId]: { referrerId, name, at } } — НАВСЕГДА 1 раз!
         lastBroadcastCase: parsed.lastBroadcastCase || getTodayCaseNumber(),
         lastSoonAlertCase: parsed.lastSoonAlertCase || 0,
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
@@ -92,6 +93,7 @@ function loadDb() {
   }
   return {
     players: {},
+    referredUsers: {},
     lastBroadcastCase: getTodayCaseNumber(),
     lastSoonAlertCase: 0,
     payments: [],
@@ -245,14 +247,22 @@ setInterval(() => {
   }
 }, 60_000);
 
-// Регистрация реферала с проверкой на уникальность
+// Регистрация реферала с ЖЁСТКОЙ проверкой: одного человека можно пригласить 1 раз и НАВСЕГДА!
 function processReferral(userId, userName, referrerId) {
   if (!userId || !referrerId || userId === referrerId) {
     return { ok: false, verified: false, reason: 'invalid_pair' };
   }
+  if (!db.referredUsers) db.referredUsers = {};
+
+  // Если этот человек УЖЕ когда-либо был приглашён кем-то — навсегда блокируем повторное приглашение!
+  if (db.referredUsers[userId] || db.players[userId]?.referredBy) {
+    return { ok: true, verified: false, reason: 'already_referred_forever' };
+  }
+
+  const cleanName = String(userName || 'Детектив').slice(0, 32);
   const newcomer = db.players[userId] || {
     userId,
-    name: String(userName || 'Детектив').slice(0, 32),
+    name: cleanName,
     frame: 'brass',
     xp: 0,
     rating: 0,
@@ -261,13 +271,16 @@ function processReferral(userId, userName, referrerId) {
     referrals: [],
     referralNames: [],
     pendingRefRewards: 0,
+    sessions: {},
     lastSeenAt: Date.now(),
   };
 
-  if (newcomer.referredBy) {
-    return { ok: true, verified: false, reason: 'already_referred' };
-  }
-
+  // Записываем навсегда в глобальный реестр приглашённых
+  db.referredUsers[userId] = {
+    referrerId,
+    name: cleanName,
+    at: Date.now(),
+  };
   newcomer.referredBy = referrerId;
   db.players[userId] = newcomer;
 
@@ -282,6 +295,7 @@ function processReferral(userId, userName, referrerId) {
     referrals: [],
     referralNames: [],
     pendingRefRewards: 0,
+    sessions: {},
     lastSeenAt: Date.now(),
   };
   if (!Array.isArray(refPlayer.referrals)) refPlayer.referrals = [];
@@ -289,7 +303,7 @@ function processReferral(userId, userName, referrerId) {
 
   if (!refPlayer.referrals.includes(userId)) {
     refPlayer.referrals.push(userId);
-    refPlayer.referralNames.push(newcomer.name);
+    refPlayer.referralNames.push(cleanName);
     refPlayer.pendingRefRewards = (refPlayer.pendingRefRewards || 0) + 1;
     refPlayer.xp = (refPlayer.xp || 0) + 150;
     db.players[referrerId] = refPlayer;
@@ -298,7 +312,7 @@ function processReferral(userId, userName, referrerId) {
     if (BOT_TOKEN && /^\d+$/.test(referrerId)) {
       tgApi('sendMessage', {
         chat_id: referrerId,
-        text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${newcomer.name}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
+        text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${cleanName}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
         parse_mode: 'HTML',
       });
     }
@@ -527,11 +541,61 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, {
       ok: true,
       referralsCount: Array.isArray(prev.referrals) ? prev.referrals.length : 0,
-      referralNames: Array.isArray(prev.referralNames) ? prev.referralNames.slice(-10) : [],
+      referralNames: Array.isArray(prev.referralNames) ? prev.referralNames.slice(-15) : [],
       pendingRefRewards: pendingRewards,
-      referredBy: prev.referredBy || null,
+      referredBy: (db.referredUsers && db.referredUsers[userId]?.referrerId) || prev.referredBy || null,
+      sessions: prev.sessions || {},
       activeBonusLink: prev.activeBonusLink && prev.activeBonusLink.expiresAt > Date.now() ? prev.activeBonusLink : null,
     });
+    return;
+  }
+
+  // API: Сохранение активной сессии на сервере (синхронизация карточек и таймера между ПК и телефоном!)
+  if (url.pathname === '/api/session/save' && req.method === 'POST') {
+    const body = await readBody(req);
+    const verifiedUser = verifyInitData(body.initData);
+    const userId = String(verifiedUser?.id || body.userId || '');
+    const sessionKey = String(body.sessionKey || '');
+    if (!userId || !sessionKey || !body.session) {
+      sendJson(res, 400, { ok: false });
+      return;
+    }
+
+    const player = db.players[userId] || {
+      userId,
+      name: String(verifiedUser?.first_name || body.name || 'Детектив').slice(0, 32),
+      frame: 'brass',
+      xp: 0,
+      rating: 0,
+      streak: 0,
+      notificationsEnabled: true,
+      referrals: [],
+      referralNames: [],
+      pendingRefRewards: 0,
+      sessions: {},
+    };
+    if (!player.sessions || typeof player.sessions !== 'object') player.sessions = {};
+
+    if (body.clear) {
+      delete player.sessions[sessionKey];
+    } else {
+      player.sessions[sessionKey] = {
+        ...body.session,
+        savedAt: Date.now(),
+      };
+      // Храним максимум 8 последних сессий
+      const keys = Object.keys(player.sessions);
+      if (keys.length > 8) {
+        keys
+          .sort((a, b) => (player.sessions[a].savedAt || 0) - (player.sessions[b].savedAt || 0))
+          .slice(0, keys.length - 8)
+          .forEach((k) => delete player.sessions[k]);
+      }
+    }
+    player.lastSeenAt = Date.now();
+    db.players[userId] = player;
+    saveDb();
+    sendJson(res, 200, { ok: true });
     return;
   }
 
@@ -590,18 +654,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // API: Регистрация и верификация реферала
+  // API: Регистрация и верификация реферала (1 раз на человека навсегда!)
   if (url.pathname === '/api/referral' && req.method === 'POST') {
     const body = await readBody(req);
     const verifiedUser = verifyInitData(body.initData);
-    // Если BOT_TOKEN задан (продакшен), требуем подлинную подпись initData от Telegram!
-    if (BOT_TOKEN && !verifiedUser) {
-      sendJson(res, 403, { ok: false, verified: false, reason: 'invalid_signature' });
-      return;
-    }
+    // Если передан initData и задан BOT_TOKEN — берём проверенный ID из подписи, иначе fallback на userId
     const userId = String(verifiedUser?.id || body.userId || '');
     const userName = verifiedUser?.first_name || body.name || 'Детектив';
-    const referrerId = String(body.referrerId || '');
+    const referrerId = String(body.referrerId || '').trim();
     const result = processReferral(userId, userName, referrerId);
     sendJson(res, 200, result);
     return;

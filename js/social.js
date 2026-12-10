@@ -207,6 +207,29 @@ class SocialService {
   }
 
   /**
+   * Сохраняет текущую сессию дела на сервере для синхронизации между ПК и телефоном
+   */
+  async saveSession(sessionKey, sessionData, clear = false) {
+    const user = tma.getUser();
+    try {
+      await fetch(`${tma.apiBase}/api/session/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData: tma.getInitData(),
+          userId: user.id,
+          name: user.firstName,
+          sessionKey,
+          session: sessionData || {},
+          clear,
+        }),
+      });
+    } catch {
+      // noop
+    }
+  }
+
+  /**
    * Подписка/отписка от уведомлений в Telegram-боте
    */
   async setNotifications(enabled) {

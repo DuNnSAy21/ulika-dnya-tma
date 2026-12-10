@@ -52,30 +52,8 @@ class UlikaDnyaApp {
 
     this.bindEvents();
 
-    // Синхронизация с сервером (реальные рефералы, накопившиеся награды, бонус-ссылки)
-    const syncRes = await social.syncProfile(this.state);
-    if (syncRes?.ok) {
-      this.state.profile.referralsCount = syncRes.referralsCount || this.state.profile.referralsCount || 0;
-      if (Array.isArray(syncRes.referralNames)) {
-        this.state.profile.referralNames = syncRes.referralNames;
-      }
-      if (syncRes.activeBonusLink) {
-        this.state.profile.pendingBonusLink = syncRes.activeBonusLink;
-      }
-      if (this.state.profile.referralsCount >= 3 && !this.state.profile.ownedFrames.includes('agency_chief')) {
-        this.state.profile.ownedFrames.push('agency_chief');
-      }
-      if (syncRes.pendingRefRewards > 0) {
-        const k = syncRes.pendingRefRewards;
-        this.state.profile.xp += 150 * k;
-        this.state.profile.streakShields += k;
-        this.state.profile.insightTokens += 2 * k;
-        setTimeout(() => {
-          this.ui.showToast(`Прибыло напарников: +${k}! Награда: +${150 * k} XP, +${k} Щит, +${2 * k} Интуиции`);
-        }, 1200);
-      }
-      await this.state.saveProfile();
-    }
+    // Синхронизация с сервером (сессии между ПК/телефоном, реальные рефералы, награды, бонус-ссылки)
+    await this.syncFromServer();
 
     this.ui.setSplashProgress(82, 'Раскладываем улики на столе...');
 
@@ -83,16 +61,26 @@ class UlikaDnyaApp {
     const startAction = tma.parseStartParam();
     let initialCase = this.state.todayCase;
 
-    if (startAction?.type === 'referral' && !this.state.profile.referredBy) {
-      const refRes = await social.registerReferral(startAction.referrerId);
-      if (refRes?.verified || refRes?.reason === 'offline') {
-        this.state.profile.referredBy = startAction.referrerId;
-        this.state.profile.xp += 100;
-        this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 1;
-        await this.state.saveProfile();
-        setTimeout(() => {
-          this.ui.showToast('Приглашение подтверждено! Бонус: +100 XP и +1 Жетон Интуиции');
-        }, 900);
+    if (startAction?.type === 'referral') {
+      if (this.state.profile.referredBy) {
+        // Уже был приглашён ранее
+      } else {
+        const refRes = await social.registerReferral(startAction.referrerId);
+        if (refRes?.verified) {
+          this.state.profile.referredBy = startAction.referrerId;
+          this.state.profile.xp += 100;
+          this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 1;
+          await this.state.saveProfile();
+          setTimeout(() => {
+            this.ui.showToast('Приглашение подтверждено! Бонус: +100 XP и +1 Жетон Интуиции');
+          }, 900);
+        } else if (refRes?.reason === 'already_referred_forever') {
+          this.state.profile.referredBy = 'locked';
+          await this.state.saveProfile();
+          setTimeout(() => {
+            this.ui.showToast('Этот аккаунт уже был приглашён ранее — повторно стать рефералом нельзя');
+          }, 900);
+        }
       }
     } else if (startAction?.type === 'challenge') {
       this.state.activeChallenge = startAction;
@@ -114,6 +102,46 @@ class UlikaDnyaApp {
       this.ui.dismissSplash();
       this._showContextualDispatch();
     }, 320);
+  }
+
+  async syncFromServer() {
+    const syncRes = await social.syncProfile(this.state);
+    if (!syncRes?.ok) return null;
+
+    this.state.profile.referralsCount = syncRes.referralsCount ?? this.state.profile.referralsCount ?? 0;
+    if (Array.isArray(syncRes.referralNames)) {
+      this.state.profile.referralNames = syncRes.referralNames;
+    }
+    if (syncRes.referredBy && !this.state.profile.referredBy) {
+      this.state.profile.referredBy = syncRes.referredBy;
+    }
+    if (syncRes.activeBonusLink) {
+      this.state.profile.pendingBonusLink = syncRes.activeBonusLink;
+    }
+    if (syncRes.sessions) {
+      this.state.mergeRemoteSessions(syncRes.sessions);
+    }
+    if (this.state.profile.referralsCount >= 3 && !this.state.profile.ownedFrames.includes('agency_chief')) {
+      this.state.profile.ownedFrames.push('agency_chief');
+    }
+    if (syncRes.pendingRefRewards > 0) {
+      const k = syncRes.pendingRefRewards;
+      this.state.profile.xp += 150 * k;
+      this.state.profile.streakShields += k;
+      this.state.profile.insightTokens += 2 * k;
+      setTimeout(() => {
+        this.ui.showToast(`Прибыло напарников: +${k}! Награда: +${150 * k} XP, +${k} Щит, +${2 * k} Интуиции`);
+      }, 600);
+    }
+    await this.state.saveProfile();
+    this.ui.renderBottomBar(this.state);
+    return syncRes;
+  }
+
+  _pushSessionToServer(clear = false) {
+    const entry = this.state.getCurrentSessionPayload();
+    if (!entry) return;
+    social.saveSession(entry.key, entry.payload, clear);
   }
 
   _showContextualDispatch() {
@@ -194,6 +222,9 @@ class UlikaDnyaApp {
 
       if (this.state.elapsedSec % 5 === 0) {
         this.state.saveSession();
+      }
+      if (this.state.elapsedSec % 10 === 0) {
+        this._pushSessionToServer(false);
       }
     }, 1000);
   }
@@ -327,11 +358,15 @@ class UlikaDnyaApp {
     });
     this.ui.el.btnLbInvite.addEventListener('click', () => this.handleInviteFriend());
 
-    // Карьера / Удостоверение
-    const openCareer = () => {
+    // Карьера / Удостоверение (живое обновление рефералов и наград с сервера!)
+    const openCareer = async () => {
       audio.playModalOpen();
       tma.haptic('select');
       this.ui.openCareerModal(this.state);
+      const synced = await this.syncFromServer();
+      if (synced && this.ui.el.careerModal?.open) {
+        this.ui.openCareerModal(this.state);
+      }
     };
     this.ui.el.btnCareer.addEventListener('click', openCareer);
     this.ui.el.caseNum.addEventListener('click', openCareer);
@@ -738,6 +773,7 @@ class UlikaDnyaApp {
     }
 
     this.state.saveSession();
+    this._pushSessionToServer(false);
     this.ui.syncBoard(this.state);
   }
 
@@ -749,6 +785,7 @@ class UlikaDnyaApp {
     const card = this.state.puzzle.cards[idx];
     if (idx === this.state.puzzle.mastermindIndex) {
       this.stopTimer();
+      this._pushSessionToServer(true);
       this.state.recordVictory();
       this.state.selectedCell = null;
       this.state.statusMessage = null;
