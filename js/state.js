@@ -644,10 +644,12 @@ export class GameState {
           if (this.profile.streak > 0 && this.profile.streak % 7 === 0) {
             this.profile.streakShields += 1;
             this.profile.insightTokens += 2;
-            streakMilestoneReward = 'Серия 7 дней: +1 Щит серии и +2 Жетона Интуиции!';
+            this.profile.starsBalance = Number(((this.profile.starsBalance || 0) + 3.0).toFixed(2));
+            streakMilestoneReward = 'Серия 7 дней: +3.0 ★, +1 Щит и +2 Интуиции!';
           } else if (this.profile.streak === 3) {
             this.profile.insightTokens += 1;
-            streakMilestoneReward = 'Серия 3 дня: +1 Жетон Интуиции!';
+            this.profile.starsBalance = Number(((this.profile.starsBalance || 0) + 1.0).toFixed(2));
+            streakMilestoneReward = 'Серия 3 дня: +1.0 ★ и +1 Жетон Интуиции!';
           }
         }
 
@@ -748,10 +750,10 @@ export class GameState {
       this.profile.totalSolved += 1;
       if (this.mistakes === 0) this.profile.perfectCases += 1;
       if (this.difficulty === 'hard') this.profile.hardSolved += 1;
-      // Честное начисление Звёзд за игру (сбалансировано под рекламную экономику!)
+      // Щедрое, но сбалансированное начисление Звёзд (70-75% рекламной выручки игрокам!)
       const earnedStars = this.mode === 'daily' && isFirstTimeDaily
-        ? (this.difficulty === 'hard' ? 0.3 : 0.2)
-        : 0.1;
+        ? (this.difficulty === 'hard' ? 0.8 : 0.5)
+        : 0.3;
       this.profile.starsBalance = Number(((this.profile.starsBalance || 0) + earnedStars).toFixed(2));
     }
 

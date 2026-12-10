@@ -41,8 +41,8 @@ const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 
 const REF_REQ_CASES = 3;
-const REF_REQ_ADS = 3;
-const REF_QUALIFY_STARS = 2.0;
+const REF_REQ_ADS = 5;
+const REF_QUALIFY_STARS = 3.0;
 
 // Дело #1 начинается с 11 декабря 2026 (единая смена дня в 00:00 МСК, синхронизировано с js/puzzleEngine.js)
 const GAME_EPOCH_UTC = Date.UTC(2026, 11, 11);
@@ -609,10 +609,10 @@ const server = http.createServer(async (req, res) => {
       const deltaAds = nextAds - prevAds;
       prev.adsWatchedTotal = nextAds;
 
-      // Если игрок — квалифицированный реферал и посмотрел рекламу, его пригласивший получает 15% доли (~0.03 ★ за рекламу)
+      // Если игрок — квалифицированный реферал и посмотрел рекламу, его пригласивший получает 25% доли (~0.04 ★ за рекламу)
       const refRec = db.referredUsers?.[userId];
       if (deltaAds > 0 && refRec && refRec.qualified && db.players[refRec.referrerId]) {
-        const share = Number((deltaAds * 0.03).toFixed(2));
+        const share = Number((deltaAds * 0.04).toFixed(2));
         refRec.starsGenerated = Number(((refRec.starsGenerated || 0) + share).toFixed(2));
         db.players[refRec.referrerId].pendingStarsReward = Number(
           ((db.players[refRec.referrerId].pendingStarsReward || 0) + share).toFixed(2)
@@ -637,7 +637,7 @@ const server = http.createServer(async (req, res) => {
         if (BOT_TOKEN && /^\d+$/.test(myRefRec.referrerId)) {
           tgApi('sendMessage', {
             chat_id: myRefRec.referrerId,
-            text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${prev.name}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} рекламы.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 15% от его дальнейшей рекламной активности!`,
+            text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${prev.name}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} реклам.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 25% от его дальнейшей рекламной активности!`,
             parse_mode: 'HTML',
           });
         }
@@ -707,6 +707,14 @@ const server = http.createServer(async (req, res) => {
     const player = db.players[userId];
     if (!player || Number(player.starsBalance || 0) < starsCost) {
       sendJson(res, 200, { ok: false, error: 'Недостаточно Звёзд на балансе' });
+      return;
+    }
+    const qualRefs = (player.referrals || []).filter((rid) => db.referredUsers?.[rid]?.qualified).length;
+    if ((player.adsWatchedTotal || 0) < 10 && qualRefs < 2) {
+      sendJson(res, 200, {
+        ok: false,
+        error: `Для защиты от ботов перед первым выводом нужно посмотреть 10 реклам (сейчас ${player.adsWatchedTotal || 0}/10) или пригласить 2 активных друзей`,
+      });
       return;
     }
     player.starsBalance = Number((player.starsBalance - starsCost).toFixed(2));

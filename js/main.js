@@ -1017,11 +1017,11 @@ class UlikaDnyaApp {
     const listEl = this.ui.el.careerTasksList;
     if (!listEl) return;
     const done = new Set(this.state.profile.completedTasks || []);
-    const tasks = [
-      { id: 'task_tg_sub', title: 'Подписка на Telegram-канал', reward: 0.5, kind: 'tg' },
+      const tasks = [
+      { id: 'task_tg_sub', title: 'Подписка на Telegram-канал', reward: 1.0, kind: 'tg' },
       { id: 'task_tiktok', title: 'Переход в TikTok игры', reward: 0.5, kind: 'tiktok' },
-      { id: 'task_3_cases', title: `Раскрыть 3 дела (${Math.min(3, this.state.profile.totalSolved || 0)}/3)`, reward: 1.0, kind: 'cases', ready: (this.state.profile.totalSolved || 0) >= 3 },
-      { id: 'task_5_ads', title: `Посмотреть 5 реклам (${Math.min(5, this.state.profile.adsWatchedTotal || 0)}/5)`, reward: 0.5, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 5 },
+      { id: 'task_3_cases', title: `Раскрыть 3 дела (${Math.min(3, this.state.profile.totalSolved || 0)}/3)`, reward: 1.5, kind: 'cases', ready: (this.state.profile.totalSolved || 0) >= 3 },
+      { id: 'task_5_ads', title: `Посмотреть 5 реклам (${Math.min(5, this.state.profile.adsWatchedTotal || 0)}/5)`, reward: 1.0, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 5 },
     ];
 
     listEl.innerHTML = tasks
@@ -1198,6 +1198,7 @@ class UlikaDnyaApp {
       this.state.profile.crosswordSolvedCase = this.state.todayCase;
       this.state.profile.crosswordTotal = (this.state.profile.crosswordTotal || 0) + 1;
       this.state.profile.xp += 120;
+      this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + 0.5).toFixed(2));
       this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + 2;
       this.state.profile.streakShields = (this.state.profile.streakShields || 0) + 1;
       if (!this.state.profile.medals.includes('crossword_master')) {
@@ -1208,7 +1209,7 @@ class UlikaDnyaApp {
       audio.playVictory();
       tma.haptic('success');
       this.canvas.burst(window.innerWidth / 2, window.innerHeight * 0.45, '#F5C968', 36);
-      this.ui.showToast('Кроссворд дня разгадан! +120 XP, +2 Интуиции и +1 Щит серии!');
+      this.ui.showToast('Кроссворд дня разгадан! +0.5 ★, +120 XP, +2 Интуиции и +1 Щит!');
     }
   }
 
