@@ -41,7 +41,7 @@ const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 
 const REF_REQ_CASES = 3;
-const REF_REQ_ADS = 5;
+const REF_REQ_ADS = 2;
 const REF_QUALIFY_STARS = 3.0;
 
 // Дело #1 начинается с 11 декабря 2026 (единая смена дня в 00:00 МСК, синхронизировано с js/puzzleEngine.js)
@@ -710,10 +710,10 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const qualRefs = (player.referrals || []).filter((rid) => db.referredUsers?.[rid]?.qualified).length;
-    if ((player.adsWatchedTotal || 0) < 10 && qualRefs < 2) {
+    if ((player.adsWatchedTotal || 0) < 5 && qualRefs < 2) {
       sendJson(res, 200, {
         ok: false,
-        error: `Для защиты от ботов перед первым выводом нужно посмотреть 10 реклам (сейчас ${player.adsWatchedTotal || 0}/10) или пригласить 2 активных друзей`,
+        error: `Для защиты от ботов перед первым выводом нужно посмотреть 5 реклам (сейчас ${player.adsWatchedTotal || 0}/5) или пригласить 2 активных друзей`,
       });
       return;
     }

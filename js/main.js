@@ -1021,7 +1021,7 @@ class UlikaDnyaApp {
       { id: 'task_tg_sub', title: 'Подписка на Telegram-канал', reward: 1.0, kind: 'tg' },
       { id: 'task_tiktok', title: 'Переход в TikTok игры', reward: 0.5, kind: 'tiktok' },
       { id: 'task_3_cases', title: `Раскрыть 3 дела (${Math.min(3, this.state.profile.totalSolved || 0)}/3)`, reward: 1.5, kind: 'cases', ready: (this.state.profile.totalSolved || 0) >= 3 },
-      { id: 'task_5_ads', title: `Посмотреть 5 реклам (${Math.min(5, this.state.profile.adsWatchedTotal || 0)}/5)`, reward: 1.0, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 5 },
+      { id: 'task_5_ads', title: `Посмотреть 3 рекламы (${Math.min(3, this.state.profile.adsWatchedTotal || 0)}/3)`, reward: 1.0, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 3 },
     ];
 
     listEl.innerHTML = tasks
