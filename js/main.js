@@ -396,13 +396,41 @@ class UlikaDnyaApp {
     this.ui.el.archTabCampaign?.addEventListener('click', () => this.openArchive('campaign'));
     this.ui.el.archTabDaily?.addEventListener('click', () => this.openArchive('daily'));
 
-    // Мини-игры: Сейф + Блиц-допрос + Кроссворд дня
+    // Мини-игры: Сейф + Блиц-допрос + Кроссворд дня (нативная клавиатура ПК + телефона)
     this.ui.el.miniTabSafe?.addEventListener('click', () => this.switchMiniTab('safe'));
     this.ui.el.miniTabBlitz?.addEventListener('click', () => this.switchMiniTab('blitz'));
     this.ui.el.miniTabCrossword?.addEventListener('click', () => this.switchMiniTab('crossword'));
     this.ui.el.btnCwHint?.addEventListener('click', () => this.handleCrosswordHint());
+
+    // Нативный ввод для телефона (iOS/Android) и ПК
+    this.ui.el.cwNativeInput?.addEventListener('input', (e) => {
+      const raw = String(e.target.value || '').trim();
+      e.target.value = '';
+      if (!raw) return;
+      const lastChar = raw[raw.length - 1];
+      if (/^[а-яА-ЯёЁ]$/.test(lastChar)) {
+        this._onCrosswordInput(lastChar);
+      }
+    });
+    this.ui.el.cwNativeInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        this._onCrosswordBackspace();
+      }
+    });
+
+    // Закрытие мобильной клавиатуры по нажатию на любое пустое место внутри окна
+    this.ui.el.safeModal?.addEventListener('click', (e) => {
+      if (this.currentMiniTab !== 'crossword') return;
+      if (!e.target.closest('.cw-cell:not(.is-void)') && e.target !== this.ui.el.cwNativeInput) {
+        this.ui.el.cwNativeInput?.blur();
+      }
+    });
+
+    // Ввод с физической клавиатуры на ПК, даже если скрытый input не в фокусе
     window.addEventListener('keydown', (e) => {
       if (!this.ui.el.safeModal?.open || this.currentMiniTab !== 'crossword') return;
+      if (document.activeElement === this.ui.el.cwNativeInput) return;
       if (e.key === 'Backspace') {
         e.preventDefault();
         this._onCrosswordBackspace();

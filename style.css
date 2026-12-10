@@ -611,8 +611,8 @@ body {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows, 4), minmax(0, 1fr));
   gap: 7px;
   perspective: 1100px;
 }
@@ -7108,19 +7108,19 @@ body.is-night-shift .btn-night.is-active {
   font-size: 11px;
 }
 
-/* --- 3. Адаптивное масштабирование 4×4, 4×5, 5×6 на ПК и мобильном (п. 21, п. 22) --- */
+/* --- 3. Адаптивное масштабирование 4×4, 4×5, 5×6 на ПК (Telegram Desktop) и мобильном --- */
 .board-stage {
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .board-mat {
   width: 100%;
+  height: 100%;
   max-width: 100%;
   margin: 0 auto;
 }
@@ -7128,42 +7128,48 @@ body.is-night-shift .btn-night.is-active {
 .board-grid {
   display: grid;
   grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
-  gap: 7px;
+  grid-template-rows: repeat(var(--grid-rows, 4), minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
-}
-
-.board-grid.grid-4x4 .card {
-  aspect-ratio: 0.86;
+  height: 100%;
 }
 
 .board-grid.grid-4x5 {
-  gap: 6px;
-}
-
-.board-grid.grid-4x5 .card {
-  aspect-ratio: 0.94;
-}
-
-.board-grid.grid-5x6 {
   gap: 5px;
 }
 
-.board-grid.grid-5x6 .card {
-  aspect-ratio: 0.88;
+.board-grid.grid-5x6 {
+  gap: 4px;
 }
 
-.board-grid.grid-5x6 .card-name,
-.board-grid.grid-5x6 .card-back-name {
-  font-size: 9.5px;
+.card {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
 }
 
-.board-grid.grid-5x6 .card-back-clue {
-  font-size: 8.5px;
+.card-face {
+  overflow: hidden;
+  padding: 4px 3px 4px;
+  gap: 1px;
 }
 
-.board-grid.grid-5x6 .card-stamp {
-  font-size: 8px;
-  padding: 1px 4px;
+/* Координата и пин в верхних углах не отнимают высоту у картинки и названия! */
+.card-front {
+  position: relative;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+.card-front-top {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  right: 4px;
+  width: auto;
+  padding: 0;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .card-art-wrap {
@@ -7171,18 +7177,19 @@ body.is-night-shift .btn-night.is-active {
   align-items: center;
   justify-content: center;
   width: 100%;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
+  padding: 1px 2px;
   overflow: hidden;
 }
 
 .card-art-wrap .ink-illustration,
 .card-art-wrap img,
 .card-art-wrap svg {
-  width: 78%;
-  height: 78%;
-  max-width: 58px;
-  max-height: 58px;
+  width: 82%;
+  height: 82%;
+  max-width: 54px;
+  max-height: 54px;
   object-fit: contain;
   display: block;
 }
@@ -7191,7 +7198,129 @@ body.is-night-shift .btn-night.is-active {
   color: #241911;
 }
 
-/* Десктоп: не сплющиваем и не растягиваем доску, держим идеальные пропорции */
+.card-name {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.12;
+  padding: 0 2px;
+}
+
+.card-back {
+  justify-content: space-between;
+  padding: 3px 3px 4px;
+}
+
+.card-back-head {
+  flex-shrink: 0;
+}
+
+.card-back-name {
+  font-size: 10.5px;
+  line-height: 1.1;
+}
+
+.card-back-clue {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+.card-stamp {
+  font-size: 8.5px;
+  padding: 1px 5px;
+}
+
+/* Специальный компактный режим для 5×6 (30 карт) — все 6 рядов ровно и без скролла! */
+.board-grid.grid-5x6 .card-front {
+  padding: 10px 2px 3px;
+}
+
+.board-grid.grid-5x6 .card-coord {
+  font-size: 8px;
+}
+
+.board-grid.grid-5x6 .card-name,
+.board-grid.grid-5x6 .card-back-name {
+  font-size: 9px;
+}
+
+.board-grid.grid-5x6 .card-back-clue {
+  font-size: 7.5px;
+}
+
+.board-grid.grid-5x6 .card-stamp {
+  font-size: 7.5px;
+  padding: 1px 3px;
+}
+
+.board-grid.grid-5x6 .card-art-wrap .ink-illustration,
+.board-grid.grid-5x6 .card-art-wrap img,
+.board-grid.grid-5x6 .card-art-wrap svg {
+  max-width: 34px;
+  max-height: 34px;
+}
+
+/* Компактное окошко Telegram Desktop / невысокие экраны (<= 710px по высоте) */
+@media (max-height: 710px) {
+  .app-shell {
+    gap: 5px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .clue-panel {
+    padding: 7px 10px 6px;
+  }
+
+  .clue-text {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .decision-dock {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .decision-buttons .btn-3d {
+    min-height: 36px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .card-front {
+    padding: 10px 2px 3px;
+  }
+
+  .card-name {
+    font-size: 10px;
+  }
+
+  .card-art-wrap .ink-illustration,
+  .card-art-wrap img,
+  .card-art-wrap svg {
+    max-width: 38px;
+    max-height: 38px;
+  }
+
+  .card-back {
+    padding: 2px 3px 3px;
+  }
+
+  .card-back-name {
+    font-size: 9.5px;
+  }
+
+  .card-back-clue {
+    font-size: 8px;
+  }
+
+  .card-stamp {
+    font-size: 7.5px;
+    padding: 1px 4px;
+  }
+}
+
+/* Широкий десктопный браузер */
 @media (min-width: 600px) {
   .app-shell {
     max-width: 520px;
@@ -7202,22 +7331,7 @@ body.is-night-shift .btn-night.is-active {
   }
 
   body[data-grid-size="5x6"] .app-shell {
-    max-width: 570px;
-  }
-
-  .board-grid.grid-4x4 .card {
-    aspect-ratio: 0.92;
-    min-height: 92px;
-  }
-
-  .board-grid.grid-4x5 .card {
-    aspect-ratio: 0.96;
-    min-height: 82px;
-  }
-
-  .board-grid.grid-5x6 .card {
-    aspect-ratio: 0.94;
-    min-height: 72px;
+    max-width: 560px;
   }
 }
 
@@ -7628,39 +7742,47 @@ body.is-night-shift .btn-night.is-active {
   font-weight: 500;
 }
 
-.cw-grid-scroll {
-  overflow: auto;
-  max-height: 225px;
-  padding: 8px;
+.cw-grid-wrap {
+  padding: 6px;
   border-radius: 8px;
-  background: rgba(12, 8, 5, 0.72);
-  border: 1px solid rgba(214, 169, 92, 0.25);
-  margin-bottom: 8px;
+  background: rgba(12, 8, 5, 0.76);
+  border: 1px solid rgba(214, 169, 92, 0.28);
+  overflow: hidden;
 }
 
 .cw-grid {
   display: grid;
   gap: 2px;
-  width: max-content;
+  width: 100%;
   margin: 0 auto;
 }
 
 .cw-cell {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 3px;
   border: 1px solid rgba(112, 84, 46, 0.55);
   background: #F4E9D2;
   color: #1D140C;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 13px;
+  font-size: clamp(10px, 3vw, 14px);
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
+}
+
+.cw-native-input {
+  position: fixed;
+  top: -100px;
+  left: -100px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .cw-cell.is-void {

@@ -129,7 +129,7 @@ const CROSSWORD_DICT = [
   { word: 'ЭКСПЕРТИЗА', clue: 'Лабораторное исследование вещественных доказательств', diff: 3 },
 ];
 
-const GRID_SIZE = 19; // Внутреннее рабочее поле, потом обрезается по реальному bounding box!
+const GRID_SIZE = 13; // Компактная плотная сетка, чтобы помещаться на экране БЕЗ скроллов!
 
 function canPlaceWord(grid, word, row, col, dir) {
   const dr = dir === 'V' ? 1 : 0;

@@ -342,7 +342,7 @@
       </div>
     </div>
 
-    <!-- Вкладка 3: Кроссворд дня (сканворд 15–25 слов) -->
+    <!-- Вкладка 3: Кроссворд дня (компактный сканворд без скроллов, с нативной клавиатурой) -->
     <div id="mini-panel-crossword" hidden>
       <div class="cw-top-bar">
         <span id="cw-progress" class="cw-progress tabular-nums">СЛОВ: 0 · БУКВ: 0/0</span>
@@ -350,12 +350,12 @@
       </div>
       <div id="cw-clue-box" class="cw-clue-box">
         <span id="cw-clue-badge" class="cw-clue-badge">1 ПО ГОРИЗОНТАЛИ</span>
-        <p id="cw-clue-text" class="cw-clue-text">Нажми на клетку кроссворда</p>
+        <p id="cw-clue-text" class="cw-clue-text">Нажми на клетку кроссворда — нажми по пустому месту, чтобы скрыть клавиатуру</p>
       </div>
-      <div class="cw-grid-scroll">
+      <div id="cw-grid-wrap" class="cw-grid-wrap">
         <div id="cw-grid" class="cw-grid"></div>
       </div>
-      <div id="cw-keyboard" class="cw-keyboard" aria-label="Клавиатура кроссворда"></div>
+      <input id="cw-native-input" class="cw-native-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Ввод буквы кроссворда">
     </div>
   </dialog>
 

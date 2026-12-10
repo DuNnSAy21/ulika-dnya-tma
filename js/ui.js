@@ -144,8 +144,9 @@ export class GameUI {
       btnCwHint: document.getElementById('btn-cw-hint'),
       cwClueBadge: document.getElementById('cw-clue-badge'),
       cwClueText: document.getElementById('cw-clue-text'),
+      cwGridWrap: document.getElementById('cw-grid-wrap'),
       cwGrid: document.getElementById('cw-grid'),
-      cwKeyboard: document.getElementById('cw-keyboard'),
+      cwNativeInput: document.getElementById('cw-native-input'),
       safeDesc: document.getElementById('safe-desc'),
       safeAttemptsLabel: document.getElementById('safe-attempts-label'),
       safeDials: document.getElementById('safe-dials'),
@@ -1243,7 +1244,8 @@ export class GameUI {
       }
     }
 
-    this.el.cwGrid.style.gridTemplateColumns = `repeat(${data.cols}, 26px)`;
+    this.el.cwGrid.style.gridTemplateColumns = `repeat(${data.cols}, minmax(0, 1fr))`;
+    this.el.cwGrid.style.setProperty('--cw-cols', String(data.cols));
     let html = '';
     for (let r = 0; r < data.rows; r++) {
       for (let c = 0; c < data.cols; c++) {
@@ -1270,46 +1272,15 @@ export class GameUI {
     this.el.cwGrid.innerHTML = html;
 
     this.el.cwGrid.querySelectorAll('.cw-cell:not(.is-void)').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         onSelectCell(Number(btn.dataset.r), Number(btn.dataset.c));
+        if (this.el.cwNativeInput) {
+          this.el.cwNativeInput.value = '';
+          this.el.cwNativeInput.focus({ preventScroll: true });
+        }
       });
     });
-
-    const cursorEl = this.el.cwGrid.querySelector('.cw-cell.is-cursor');
-    if (cursorEl) {
-      requestAnimationFrame(() => {
-        cursorEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      });
-    }
-
-    if (this.el.cwKeyboard && !this.el.cwKeyboard.dataset.built) {
-      this.el.cwKeyboard.dataset.built = '1';
-      const rows = [
-        'ЙЦУКЕНГШЩЗХЪ',
-        'ФЫВАПРОЛДЖЭ',
-        'ЯЧСМИТЬБЮ⌫',
-      ];
-      this.el.cwKeyboard.innerHTML = rows
-        .map(
-          (rowStr) => `<div class="cw-kb-row">${rowStr
-            .split('')
-            .map((ch) =>
-              ch === '⌫'
-                ? `<button type="button" class="cw-kb-key is-del" data-key="BACK">⌫</button>`
-                : `<button type="button" class="cw-kb-key" data-key="${ch}">${ch}</button>`
-            )
-            .join('')}</div>`
-        )
-        .join('');
-
-      this.el.cwKeyboard.querySelectorAll('.cw-kb-key').forEach((kBtn) => {
-        kBtn.addEventListener('click', () => {
-          const k = kBtn.dataset.key;
-          if (k === 'BACK') onBackspace();
-          else onInputChar(k);
-        });
-      });
-    }
   }
 
   renderBlitzModal(blitzGame, state) {
