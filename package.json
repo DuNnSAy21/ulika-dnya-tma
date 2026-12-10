@@ -1,0 +1,13 @@
+{
+  "name": "ulika-dnya-tma",
+  "version": "1.0.0",
+  "description": "УЛИКА ДНЯ — детективная игра для Telegram Mini Apps",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

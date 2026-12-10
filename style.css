@@ -1,0 +1,6850 @@
+/* style.css — УЛИКА ДНЯ · Vintage Detective Tabletop (Wood, Parchment, Ink & Stitched Leather) */
+
+:root {
+  --bg-desk: #160F0B;
+
+  /* Тёплые бумажные и чернильные тона */
+  --ink-dark: #18130E;
+  --ink-muted: #55483A;
+  --paper-cream: #EDE4D3;
+  --paper-parchment: #D5BE97;
+  --card-charcoal: #47443F;
+
+  /* Античная латунь */
+  --brass: #C89B46;
+  --brass-bright: #EBC878;
+  --brass-deep: #7B551A;
+  --brass-glow: rgba(235, 200, 120, 0.42);
+
+  /* Кожаная панель */
+  --leather-top: #372318;
+  --leather-bottom: #21140D;
+  --leather-stitch: rgba(214, 174, 114, 0.34);
+
+  /* Винтажные штампы и кнопки */
+  --stamp-clean: #1B7A4B;
+  --stamp-evidence: #B52727;
+
+  --btn-clean-top: #2F8755;
+  --btn-clean-bottom: #1E5D39;
+  --btn-clean-shadow: #113822;
+
+  --btn-evidence-top: #C13A34;
+  --btn-evidence-bottom: #8C221E;
+  --btn-evidence-shadow: #541210;
+
+  --text-light: #F2E9DA;
+  --text-light-muted: #B9AA96;
+
+  --font-type: 'IBM Plex Mono', monospace;
+  --font-serif: 'PT Serif', Georgia, serif;
+  --font-ui: 'Rubik', system-ui, -apple-system, sans-serif;
+  --ease-tactile: cubic-bezier(0.2, 0, 0, 1);
+
+  --app-height: var(--tg-viewport-stable-height, 100dvh);
+}
+
+/* VIP-тема: Золотой кабинет */
+body.theme-gold {
+  --brass: #E5B95C;
+  --brass-bright: #FCE09B;
+  --brass-deep: #8C6118;
+  --brass-glow: rgba(252, 224, 155, 0.55);
+  --leather-top: #422A19;
+  --leather-bottom: #26160B;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-desk);
+  color: var(--text-light);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--app-height);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% -4%, rgba(240, 185, 95, 0.24), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(16, 10, 6, 0.12) 35%, rgba(8, 5, 3, 0.72) 100%),
+    url('assets/wood-desk.jpg') center top / cover no-repeat var(--bg-desk);
+}
+
+#noir-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tabular-nums {
+  font-family: var(--font-type);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== APP SHELL ==================== */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 412px;
+  height: var(--app-height);
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 10px)
+    calc(env(safe-area-inset-right, 0px) + 12px)
+    calc(env(safe-area-inset-bottom, 0px) + 12px)
+    calc(env(safe-area-inset-left, 0px) + 12px);
+  overflow: hidden;
+}
+
+@media (min-width: 520px) {
+  .app-shell {
+    height: min(844px, calc(100dvh - 24px));
+    border-radius: 24px;
+    border: 1px solid rgba(214, 174, 114, 0.24);
+    background:
+      radial-gradient(ellipse 90% 35% at 50% -5%, rgba(245, 195, 110, 0.2), transparent 65%),
+      url('assets/wood-desk.jpg') center top / cover no-repeat var(--bg-desk);
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 226, 170, 0.2);
+  }
+}
+
+/* ==================== HUD HEADER ==================== */
+.hud-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 46px;
+  flex-shrink: 0;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 6px 6px, #D8B064 0 1.4px, #120B06 1.8px, transparent 2.3px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #D8B064 0 1.4px, #120B06 1.8px, transparent 2.3px),
+    radial-gradient(circle at 6px calc(100% - 6px), #D8B064 0 1.4px, #120B06 1.8px, transparent 2.3px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #D8B064 0 1.4px, #120B06 1.8px, transparent 2.3px),
+    linear-gradient(180deg, rgba(46, 31, 21, 0.92), rgba(20, 13, 9, 0.96)),
+    url('assets/leather-folio.jpg') center / cover no-repeat;
+  border: 1.5px solid rgba(212, 170, 92, 0.44);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 2px rgba(14, 9, 5, 0.72),
+    inset 0 1px 0 rgba(255, 228, 166, 0.22);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hud-header::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px;
+  border: 1px dashed rgba(214, 174, 114, 0.2);
+  pointer-events: none;
+}
+
+.hud-header.is-damage-flash {
+  animation: hudDamageFlash 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hudDamageFlash {
+  0% {
+    border-color: rgba(239, 68, 68, 0.95);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.65), inset 0 0 18px rgba(239, 68, 68, 0.38);
+    transform: translateX(-2px);
+  }
+  25% { transform: translateX(3px); }
+  50% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+/* Картонная бирка дела с металлическим люверсом */
+.case-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-type);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-dark);
+  background:
+    linear-gradient(180deg, rgba(255, 250, 240, 0.35), rgba(168, 134, 86, 0.25)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat var(--paper-parchment);
+  padding: 4px 8px 4px 17px;
+  border-radius: 4px;
+  border: 1px solid rgba(72, 52, 28, 0.55);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 252, 244, 0.65);
+  transform: rotate(-1.2deg);
+  white-space: nowrap;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease-tactile), filter 0.16s ease;
+}
+
+.case-badge:active {
+  transform: rotate(-1.2deg) translateY(1px) scale(0.97);
+}
+
+.case-badge.is-campaign {
+  color: #FCE9C5;
+  background: linear-gradient(180deg, #5A1E1B 0%, #32100E 100%);
+  border-color: rgba(235, 190, 108, 0.62);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 214, 150, 0.25);
+}
+
+.case-badge.is-night {
+  color: #D8EEFF;
+  background: linear-gradient(180deg, #1E314A 0%, #0F1A2B 100%);
+  border-color: rgba(125, 196, 248, 0.58);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.65),
+    0 0 10px rgba(56, 189, 248, 0.22),
+    inset 0 1px 0 rgba(190, 230, 255, 0.24);
+}
+
+/* Люверс (отверстие бирки) */
+.case-badge::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #231810;
+  border: 1.5px solid #A47B3D;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Механический таймер в тёмной металлической рамке */
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #EAE1D0;
+  padding: 4px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #27221E 0%, #171310 100%);
+  border: 1px solid rgba(190, 158, 108, 0.34);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.72),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.icon-inline {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: var(--brass-bright);
+}
+
+.icon-inline.accent-amber {
+  color: var(--brass-bright);
+  width: 18px;
+  height: 18px;
+}
+
+/* Металлические жетоны репутации */
+.lives-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 2px;
+}
+
+.life-badge {
+  position: relative;
+  display: inline-flex;
+  width: 19px;
+  height: 19px;
+  transition: transform 0.25s var(--ease-tactile), opacity 0.25s ease, color 0.25s ease;
+}
+
+.life-badge.is-active {
+  color: var(--brass-bright);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 6px rgba(235, 200, 120, 0.35));
+}
+
+.life-badge.is-lost {
+  color: #5C5248;
+  opacity: 0.3;
+  transform: scale(0.8);
+}
+
+.life-badge.is-shattering {
+  animation: lifeShatter 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lifeShatter {
+  0% {
+    transform: scale(1.42) rotate(0deg);
+    color: #ff4d4d;
+    opacity: 1;
+    filter: drop-shadow(0 0 14px rgba(239, 68, 68, 1)) drop-shadow(0 0 6px #fef08a);
+  }
+  20% {
+    transform: translate(-3px, -2px) rotate(-18deg) scale(1.26);
+    color: #f87171;
+    opacity: 1;
+  }
+  42% {
+    transform: translate(4px, 2px) rotate(14deg) scale(1.12);
+    color: #dc2626;
+    opacity: 0.92;
+  }
+  68% {
+    transform: translate(-2px, 4px) rotate(-8deg) scale(0.74);
+    color: #7f1d1d;
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(0.8);
+    color: #5C5248;
+    opacity: 0.3;
+    filter: none;
+  }
+}
+
+/* Антикварные металлические кнопки HUD */
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(218, 178, 104, 0.62);
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 232, 180, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 50% 60%, #443425 0%, #1B140F 80%);
+  color: #F0D9AA;
+  cursor: pointer;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.68),
+    0 1px 0 rgba(12, 7, 4, 0.9),
+    inset 0 1px 1px rgba(255, 238, 198, 0.34),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.12s var(--ease-tactile),
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--brass-bright);
+  filter: brightness(1.14);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.72),
+    0 0 10px rgba(235, 200, 120, 0.22),
+    inset 0 1px 1px rgba(255, 242, 208, 0.44);
+}
+
+.icon-btn:active {
+  transform: translateY(1.5px) scale(0.94);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.7),
+    inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+.icon-btn.is-muted::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #C93E38;
+  border: 1px solid #1B140F;
+}
+
+.icon-btn svg,
+.icon-svg svg,
+.btn-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+}
+
+/* ==================== БУМАЖНЫЙ БЛАНК ПОКАЗАНИЙ С ЗАЖИМОМ ==================== */
+.clue-panel {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 3px;
+  min-height: 68px;
+  padding: 10px 13px 10px 13px;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(252, 247, 236, 0.78) 0%, rgba(235, 223, 199, 0.74) 100%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1px solid rgba(112, 92, 62, 0.45);
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.58),
+    0 2px 0 rgba(212, 198, 170, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  transition: filter 0.2s ease, border-color 0.2s ease;
+}
+
+/* Металлический зажим-биндер сверху по центру */
+.binder-clip {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  z-index: 3;
+}
+
+.binder-clip svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.clue-panel.tone-warning {
+  background:
+    linear-gradient(180deg, rgba(254, 240, 200, 0.88) 0%, rgba(242, 218, 160, 0.84) 100%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border-color: #B47B1B;
+}
+
+.clue-panel.tone-error {
+  background:
+    linear-gradient(180deg, rgba(252, 224, 220, 0.9) 0%, rgba(240, 196, 190, 0.86) 100%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border-color: #A32626;
+}
+
+.clue-panel.tone-success {
+  background:
+    linear-gradient(180deg, rgba(226, 246, 234, 0.9) 0%, rgba(198, 232, 212, 0.86) 100%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border-color: #1D7A4C;
+}
+
+.clue-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clue-tag-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.clue-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4A3928;
+  flex-shrink: 0;
+}
+
+.clue-panel.tone-error .clue-live-dot {
+  background: #B52727;
+}
+
+.clue-panel.tone-success .clue-live-dot {
+  background: #1B7A4B;
+}
+
+.clue-tag {
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #3B2E21;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clue-panel.tone-error .clue-tag {
+  color: #931B1B;
+}
+
+.clue-panel.tone-success .clue-tag {
+  color: #14613B;
+}
+
+.clue-progress {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5D4E3E;
+  white-space: nowrap;
+}
+
+.clue-text {
+  font-family: var(--font-type);
+  font-size: 13px;
+  line-height: 1.32;
+  font-weight: 600;
+  color: var(--ink-dark);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Полоса прогресса, стилизованная под штрих жёлтого маркера на бумаге */
+.clue-meter-track {
+  width: 100%;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: rgba(88, 70, 48, 0.14);
+  overflow: hidden;
+}
+
+.clue-meter-fill {
+  height: 100%;
+  width: 8%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(224, 173, 46, 0.82) 0%, rgba(242, 201, 76, 0.92) 100%);
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==================== СЛЕДСТВЕННЫЙ СТОЛ 4x4 ==================== */
+.board-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.board-mat {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 7px;
+  border-radius: 14px;
+  background: rgba(15, 11, 8, 0.66);
+  border: 1px solid rgba(212, 174, 118, 0.16);
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.72),
+    0 2px 10px rgba(0, 0, 0, 0.4);
+  display: flex;
+}
+
+.board-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  perspective: 1100px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  outline: none;
+  transition: transform 0.14s var(--ease-tactile);
+}
+
+.card:active:not(.is-revealed) {
+  transform: scale(0.96);
+}
+
+.card:focus-visible .card-face {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 1px;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card.is-revealed .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 4px 6px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.2s var(--ease-tactile),
+    border-color 0.2s var(--ease-tactile),
+    transform 0.18s var(--ease-tactile);
+}
+
+/* Закрытые карточки — единый тёмный винтажный картон (светлой бумагой становятся только раскрытые) */
+.card-front {
+  background:
+    linear-gradient(165deg, rgba(255, 248, 236, 0.1) 0%, rgba(0, 0, 0, 0.18) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat var(--card-charcoal);
+  border: 1px solid rgba(28, 23, 18, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 236, 0.18),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.card:hover:not(.is-revealed):not(.is-selected) .card-front {
+  border-color: rgba(214, 174, 114, 0.42);
+  filter: brightness(1.07);
+}
+
+.card-front-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.card-coord {
+  font-family: var(--font-type);
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(235, 226, 210, 0.64);
+}
+
+/* Маленький гвоздик/пин в правом верхнем углу карточки */
+.card-pin {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8D8377;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* Контейнер гравюрной тушевой иллюстрации */
+.card-art-wrap {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px;
+}
+
+.ink-illustration {
+  width: 100%;
+  height: 100%;
+  max-width: 62px;
+  max-height: 62px;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.94;
+  filter: contrast(1.25) drop-shadow(0 1px 0 rgba(255, 248, 232, 0.18));
+  transition: transform 0.2s var(--ease-tactile), filter 0.2s ease;
+}
+
+.card-name {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-align: center;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #EFE7D8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+/* Нажатая / выбранная карточка — тёплый луч настольной лампы + латунная рамка-прицел */
+.card.is-selected {
+  z-index: 3;
+}
+
+.card.is-selected .card-front {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 232, 162, 0.36), transparent 68%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat #DEC18A;
+  border: 2px solid var(--brass-bright);
+  box-shadow:
+    inset 0 0 14px rgba(255, 220, 120, 0.4),
+    0 0 0 1px rgba(118, 76, 16, 0.92),
+    0 0 22px rgba(235, 192, 92, 0.58),
+    0 8px 16px rgba(0, 0, 0, 0.68);
+  transform: translateY(-3px) scale(1.02);
+}
+
+/* Декоративные латунные уголки-прицелы на выбранной карточке */
+.card.is-selected .card-front::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 4px;
+  border: 1px dashed rgba(122, 78, 18, 0.55);
+  pointer-events: none;
+}
+
+.card.is-selected .card-coord {
+  color: #462F10;
+}
+
+.card.is-selected .card-name {
+  color: #1A120A;
+  text-shadow: none;
+}
+
+.card.is-selected .card-pin {
+  background: #FFF2BE;
+  transform: scale(1.25);
+  box-shadow: 0 0 8px #FFE07D;
+}
+
+.card.is-selected .ink-illustration {
+  transform: scale(1.06);
+  filter: contrast(1.18);
+}
+
+/* ==================== РАСКРЫТОЕ ДОСЬЕ (СВЕТЛАЯ КАРТОЧКА + ЧЕРНИЛЬНЫЙ ШТАМП) ==================== */
+.card-back {
+  transform: rotateY(180deg);
+  padding: 5px 4px 6px;
+  justify-content: space-between;
+  gap: 2px;
+  background:
+    linear-gradient(175deg, #FAF6EE 0%, #EAE0CE 100%);
+  border: 1px solid rgba(118, 102, 82, 0.62);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.56),
+    2px 2px 0 rgba(226, 216, 196, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.card-back.is-evidence {
+  background:
+    radial-gradient(circle at 85% 90%, rgba(181, 39, 39, 0.14), transparent 60%),
+    linear-gradient(175deg, #FAF3EE 0%, #EADCD2 100%);
+  border-color: rgba(165, 56, 56, 0.55);
+}
+
+.card-back.is-clean {
+  background:
+    radial-gradient(circle at 85% 90%, rgba(27, 122, 75, 0.14), transparent 60%),
+    linear-gradient(175deg, #F8F6EE 0%, #E7E2D4 100%);
+}
+
+.card.is-inspected .card-back {
+  border: 2px solid var(--brass-bright);
+  box-shadow:
+    0 0 14px rgba(235, 196, 104, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.card.is-clue-pulse .card-back {
+  animation: cluePulse 0.75s ease-in-out 2;
+}
+
+.card-back-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.card-back .card-coord {
+  color: #6B5D4D;
+}
+
+.card-back-pin {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #B5A58E;
+}
+
+.card-back-name {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dark);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-back-clue {
+  font-family: var(--font-type);
+  font-size: 8.8px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #362C22;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Чернильный резиновый штамп «ЧИСТ» / «УЛИКА» */
+.card-stamp {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  transform: rotate(-3.5deg);
+  line-height: 1.1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.card-back.is-clean .card-stamp {
+  color: var(--stamp-clean);
+  background: rgba(27, 122, 75, 0.08);
+}
+
+.card-back.is-evidence .card-stamp {
+  color: var(--stamp-evidence);
+  background: rgba(181, 39, 39, 0.09);
+}
+
+/* Анимации карточек */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: rotate(-11deg) scale(2.15);
+    filter: blur(1px);
+  }
+  58% {
+    opacity: 1;
+    transform: rotate(-2.5deg) scale(0.92);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-3.5deg) scale(1);
+  }
+}
+
+@keyframes sealDrop {
+  0% {
+    opacity: 0;
+    transform: rotate(-24deg) scale(1.75);
+  }
+  65% {
+    opacity: 1;
+    transform: rotate(4deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes statRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card.is-just-stamped .card-stamp {
+  animation: stampSlam 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.card.is-shaking {
+  animation: shake 0.38s ease-in-out;
+}
+
+.card.is-shaking .card-front {
+  border-color: #D94545;
+  box-shadow: 0 0 0 1px #D94545, 0 0 16px rgba(217, 69, 69, 0.5);
+}
+
+@keyframes cluePulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(229, 185, 92, 0.4); }
+  50% { box-shadow: 0 0 0 2.5px var(--brass-bright), 0 0 18px var(--brass-glow); }
+}
+
+/* ==================== ПРОШИТАЯ КОЖАНАЯ ПАНЕЛЬ ВЕРДИКТА ==================== */
+.decision-dock {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px 12px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255, 214, 150, 0.1), transparent 65%),
+    linear-gradient(180deg, rgba(44, 28, 19, 0.72) 0%, rgba(22, 13, 8, 0.84) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat var(--leather-bottom);
+  border: 1.5px solid rgba(176, 134, 78, 0.52);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 224, 174, 0.22),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Внутренняя строчка нитью по краю кожи */
+.decision-dock::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 10px;
+  border: 1px dashed var(--leather-stitch);
+  pointer-events: none;
+}
+
+.decision-dock.has-selection {
+  border-color: rgba(226, 180, 90, 0.68);
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(200, 155, 70, 0.16),
+    inset 0 1px 0 rgba(255, 230, 180, 0.26);
+}
+
+.selected-label {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  color: var(--text-light-muted);
+  text-align: center;
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.selected-prompt {
+  color: var(--text-light-muted);
+  font-weight: 500;
+}
+
+.selected-mini-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.selected-mini-icon .ink-illustration {
+  width: 18px;
+  height: 18px;
+  filter: invert(1) sepia(0.45) saturate(2.2) hue-rotate(5deg) brightness(1.05);
+}
+
+.selected-kicker {
+  font-family: var(--font-type);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #A69278;
+}
+
+.selected-label strong {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: var(--text-light);
+  font-weight: 700;
+}
+
+.coord-chip {
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #EBD2A0;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(200, 155, 70, 0.45);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.decision-buttons {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Тактильные 3D-кнопки в латунных рамках */
+.btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 2px solid rgba(206, 168, 96, 0.65);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #FAF4E8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition:
+    transform 0.09s var(--ease-tactile),
+    box-shadow 0.09s var(--ease-tactile),
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.btn-3d[hidden] {
+  display: none;
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn-3d:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+.btn-clean:disabled,
+.btn-evidence:disabled {
+  background: linear-gradient(180deg, rgba(48, 35, 26, 0.72) 0%, rgba(30, 21, 16, 0.84) 100%);
+  color: rgba(204, 186, 162, 0.42);
+  text-shadow: none;
+  border-color: rgba(156, 126, 86, 0.24);
+  box-shadow: 0 3px 0 rgba(12, 7, 4, 0.65);
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  width: 17px;
+  height: 17px;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.btn-clean:not(:disabled) {
+  background: linear-gradient(180deg, var(--btn-clean-top) 0%, var(--btn-clean-bottom) 100%);
+  border-color: #C7A45C;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 var(--btn-clean-shadow),
+    0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.btn-clean:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 0 var(--btn-clean-shadow);
+}
+
+.btn-evidence:not(:disabled) {
+  background: linear-gradient(180deg, var(--btn-evidence-top) 0%, var(--btn-evidence-bottom) 100%);
+  border-color: #C7A45C;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 0 var(--btn-evidence-shadow),
+    0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.btn-evidence:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 0 var(--btn-evidence-shadow);
+}
+
+.btn-amber {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  background:
+    linear-gradient(180deg, rgba(255, 236, 182, 0.68) 0%, rgba(206, 154, 58, 0.72) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat var(--brass);
+  color: #1A1105;
+  text-shadow: 0 1px 0 rgba(255, 246, 218, 0.52);
+  border-color: #F4DA98;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 236, 0.68),
+    inset 0 -1px 2px rgba(96, 62, 12, 0.35),
+    0 4px 0 var(--brass-deep),
+    0 7px 18px rgba(0, 0, 0, 0.52);
+}
+
+.btn-amber::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, transparent 34%, rgba(255, 250, 228, 0.38) 50%, transparent 66%);
+  transform: translateX(-115%);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-amber:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+.btn-amber:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-amber:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 2px rgba(96, 62, 12, 0.4),
+    0 2px 0 var(--brass-deep);
+}
+
+.btn-amber:disabled {
+  opacity: 0.52;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  width: 100%;
+  background:
+    linear-gradient(180deg, rgba(58, 40, 28, 0.82) 0%, rgba(30, 20, 14, 0.92) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #221710;
+  color: var(--text-light);
+  border-color: rgba(206, 168, 102, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 192, 0.16),
+    0 3px 0 rgba(10, 6, 3, 0.82),
+    0 5px 12px rgba(0, 0, 0, 0.42);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: rgba(235, 200, 120, 0.68);
+  filter: brightness(1.08);
+}
+
+.btn-ghost:active:not(:disabled) {
+  box-shadow: 0 1px 0 rgba(10, 6, 3, 0.82);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==================== НИЖНЯЯ КОЖАНАЯ ПАНЕЛЬ ==================== */
+.bottom-bar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1.25fr 1.12fr 0.68fr;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.btn-lab {
+  padding: 9px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(50, 36, 26, 0.84) 0%, rgba(26, 18, 13, 0.92) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B130E;
+  color: #E8DCC7;
+  border: 1.5px solid rgba(182, 144, 92, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 194, 0.16),
+    0 3px 0 #0E0906,
+    0 5px 10px rgba(0, 0, 0, 0.44);
+}
+
+.btn-lab:hover:not(:disabled),
+.btn-safe:hover:not(:disabled),
+.btn-night:hover:not(:disabled),
+.btn-vip:hover:not(:disabled) {
+  filter: brightness(1.1);
+  border-color: rgba(235, 200, 120, 0.72);
+}
+
+.btn-lab .btn-icon {
+  color: var(--brass-bright);
+  width: 15px;
+  height: 15px;
+}
+
+.btn-lab:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0E0906;
+}
+
+.btn-vip {
+  padding: 9px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(84, 56, 24, 0.82) 0%, rgba(42, 26, 12, 0.92) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat #24180D;
+  color: var(--brass-bright);
+  border: 1.5px solid rgba(226, 180, 92, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 166, 0.3),
+    0 3px 0 #140B04,
+    0 5px 10px rgba(0, 0, 0, 0.46);
+}
+
+.btn-vip .btn-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-vip:active:not(:disabled) {
+  box-shadow: 0 1px 0 #140B04;
+}
+
+/* ==================== МОДАЛЬНЫЕ ОКНА: КОЖАНАЯ ПАПКА ДОСЬЕ (<dialog> + TOP-LAYER) ==================== */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.noir-modal {
+  position: relative;
+  margin: auto;
+  width: min(368px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 18px 17px 17px;
+  border-radius: 14px;
+  border: 2px solid rgba(208, 168, 96, 0.58);
+  background:
+    radial-gradient(ellipse 90% 34% at 50% -4%, rgba(242, 194, 106, 0.16), transparent 64%),
+    linear-gradient(180deg, rgba(46, 30, 20, 0.72) 0%, rgba(20, 12, 8, 0.88) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B110B;
+  color: var(--text-light);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 184, 0.28),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.58),
+    0 28px 70px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(14, 8, 4, 0.92);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 168, 102, 0.35) transparent;
+
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+/* Внутренняя прошитая нить по периметру кожаной папки */
+.noir-modal::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  border: 1px dashed rgba(214, 174, 114, 0.28);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.noir-modal > * {
+  position: relative;
+  z-index: 1;
+}
+
+.noir-modal.modal-lose {
+  border-color: rgba(196, 72, 64, 0.68);
+  background:
+    radial-gradient(ellipse 90% 38% at 50% -6%, rgba(196, 48, 44, 0.24), transparent 64%),
+    linear-gradient(180deg, rgba(44, 22, 18, 0.76) 0%, rgba(18, 9, 8, 0.92) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1A0D0B;
+}
+
+.noir-modal.modal-safe {
+  border-color: rgba(188, 162, 116, 0.62);
+  background:
+    radial-gradient(ellipse 85% 32% at 50% -4%, rgba(235, 196, 118, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(36, 26, 20, 0.8) 0%, rgba(16, 12, 9, 0.92) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #16100C;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .noir-modal {
+    transform: translateY(14px) scale(0.95);
+  }
+}
+
+.noir-modal::backdrop {
+  background: radial-gradient(circle at 50% 42%, rgba(18, 12, 7, 0) 0%, rgba(4, 2, 1, 0) 100%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, opacity, display, overlay;
+  transition-duration: 0.26s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.noir-modal[open]):where(:not([data-closing])) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(14px) scale(0.95);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgba(6, 4, 2, 0.84);
+    background-image: radial-gradient(circle at 50% 38%, rgba(36, 24, 12, 0.22) 0%, rgba(4, 2, 1, 0.72) 100%);
+
+    @starting-style {
+      background-color: rgba(6, 4, 2, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noir-modal,
+  .noir-modal::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(206, 168, 102, 0.26);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.modal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.modal-kicker {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #C2AA89;
+  text-transform: uppercase;
+}
+
+.modal-kicker.is-danger {
+  color: #EB8B86;
+}
+
+.modal-title {
+  font-family: var(--font-serif);
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.18;
+  color: var(--brass-bright);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.modal-title.is-danger {
+  color: #F47A74;
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 174, 104, 0.56);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 236, 190, 0.2) 0%, transparent 50%),
+    radial-gradient(circle at 50% 60%, #443425 0%, #1B140F 82%);
+  color: #EAD2A2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.62),
+    inset 0 1px 1px rgba(255, 238, 198, 0.3);
+  transition: transform 0.12s var(--ease-tactile), border-color 0.15s ease, filter 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  border-color: var(--brass-bright);
+  filter: brightness(1.14);
+}
+
+.modal-close-btn:active {
+  transform: translateY(1.5px) scale(0.93);
+}
+
+.modal-close-btn:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+/* Архивный бумажный бланк внутри модалок (пергамент/картон) */
+.dossier-sheet {
+  position: relative;
+  border-radius: 6px;
+  background:
+    linear-gradient(175deg, rgba(252, 246, 234, 0.68) 0%, rgba(228, 212, 184, 0.72) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1px solid rgba(114, 90, 58, 0.56);
+  color: var(--ink-dark);
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.54),
+    2px 2px 0 rgba(210, 194, 166, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.dossier-clip {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  color: #7D6B55;
+  transform: rotate(22deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
+.dossier-clip svg {
+  width: 100%;
+  height: 100%;
+}
+
+.modal-desc {
+  font-size: 13px;
+  line-height: 1.46;
+  color: #D7C8B3;
+}
+
+.modal-desc strong {
+  color: var(--brass-bright);
+}
+
+.modal-footnote {
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  color: #9F8D76;
+  text-align: center;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Статистика победы и мини-карта (бумажный учётный формуляр) */
+.win-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat-box {
+  padding: 9px 6px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(250, 243, 229, 0.72) 0%, rgba(226, 209, 180, 0.78) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1px solid rgba(124, 96, 58, 0.55);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.stat-label {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #5C4B37;
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 700;
+  color: #1A120A;
+}
+
+.stat-box .accent-brass {
+  color: #8E580F;
+}
+
+.modal-win[open] .stat-box {
+  animation: statRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.modal-win[open] .stat-box:nth-child(2) { animation-delay: 0.06s; }
+.modal-win[open] .stat-box:nth-child(3) { animation-delay: 0.12s; }
+.modal-win[open] .stat-box:nth-child(4) { animation-delay: 0.18s; }
+
+.win-wax-seal {
+  width: 36px;
+  height: 36px;
+  color: #C6322B;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+  transform: rotate(-4deg);
+}
+
+.win-wax-seal svg {
+  width: 100%;
+  height: 100%;
+}
+
+.modal-win[open] .win-wax-seal {
+  animation: sealDrop 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.minimap-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px 10px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(24, 18, 13, 0.86) 0%, rgba(14, 10, 7, 0.94) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #16110D;
+  border: 1px solid rgba(200, 155, 70, 0.32);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.72);
+}
+
+.minimap-caption {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #C7B293;
+}
+
+.win-minimap {
+  display: grid;
+  grid-template-columns: repeat(4, 24px);
+  grid-template-rows: repeat(4, 24px);
+  gap: 5px;
+}
+
+.minimap-cell {
+  border-radius: 4px;
+  border: 1px solid rgba(255, 244, 220, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.minimap-cell.is-evidence {
+  background: linear-gradient(180deg, #CC423B 0%, #992520 100%);
+}
+
+.minimap-cell.is-clean {
+  background: linear-gradient(180deg, #35945E 0%, #20663F 100%);
+}
+
+/* Архив дел (картотека с бумажными папками) */
+.archive-unlock-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(248, 238, 216, 0.82) 0%, rgba(226, 206, 170, 0.86) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1.5px solid rgba(176, 128, 48, 0.65);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.archive-unlock-box[hidden] {
+  display: none;
+}
+
+.archive-unlock-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #24190E;
+  line-height: 1.38;
+}
+
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  max-height: 310px;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 168, 102, 0.35) transparent;
+}
+
+.archive-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(196, 158, 102, 0.32);
+  border-left: 4px solid var(--brass);
+  background:
+    linear-gradient(180deg, rgba(56, 46, 38, 0.84) 0%, rgba(34, 27, 22, 0.92) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #261E18;
+  color: var(--text-light);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 240, 210, 0.12);
+  transition: transform 0.12s var(--ease-tactile), border-color 0.15s ease, filter 0.15s ease;
+}
+
+.archive-item:hover {
+  filter: brightness(1.09);
+  border-color: rgba(235, 200, 120, 0.62);
+}
+
+.archive-item:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.archive-item.is-current {
+  border-color: var(--brass-bright);
+  border-left-color: var(--brass-bright);
+  background:
+    linear-gradient(180deg, rgba(248, 240, 222, 0.82) 0%, rgba(226, 210, 180, 0.88) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  color: var(--ink-dark);
+}
+
+.archive-item.is-current .archive-item-meta {
+  color: #544330;
+}
+
+.archive-item.is-current .archive-item-icon {
+  color: #8A5810;
+}
+
+.archive-item.is-current .archive-item-badge {
+  color: #1A1105;
+  background: var(--brass-bright);
+  border-color: #9A6816;
+}
+
+.archive-item.is-solved:not(.is-current) {
+  border-left-color: #2F8755;
+}
+
+.archive-item.is-locked {
+  opacity: 0.72;
+  border-left-color: #6E6052;
+}
+
+.archive-item-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--brass-bright);
+  flex-shrink: 0;
+}
+
+.archive-item.is-solved .archive-item-icon {
+  color: #46B87B;
+}
+
+.archive-item.is-locked .archive-item-icon {
+  color: #9A8873;
+}
+
+.archive-item-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.archive-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.archive-item-title {
+  font-family: var(--font-type);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.archive-item-meta {
+  font-size: 11px;
+  color: var(--text-light-muted);
+}
+
+.archive-item-badge {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--brass-bright);
+  background: rgba(20, 14, 10, 0.65);
+  border: 1px solid rgba(206, 168, 102, 0.48);
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+
+/* Рекламный оверлей Adsgram (бланк экспертизы) */
+.ad-countdown {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1A1105;
+  background:
+    linear-gradient(180deg, var(--brass-bright), var(--brass));
+  border: 1px solid #F7DFA2;
+  padding: 3px 10px;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.ad-slip {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-slip-text {
+  font-family: var(--font-type);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-dark);
+}
+
+.ad-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 3px;
+  background: rgba(66, 48, 28, 0.2);
+  border: 1px solid rgba(90, 66, 36, 0.35);
+  overflow: hidden;
+}
+
+.ad-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #9C6918, #E2B14B);
+}
+
+/* Квитанция оплаты Stars */
+.stars-receipt {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stars-receipt-desc {
+  font-size: 13px;
+  line-height: 1.42;
+  color: #2B2014;
+}
+
+.stars-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(68, 46, 18, 0.1);
+  border: 1.5px dashed rgba(134, 92, 26, 0.5);
+}
+
+.stars-price-row .accent-amber {
+  color: #A66E14;
+}
+
+.stars-price-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1D140A;
+}
+
+/* Тост-телеграмма */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%) translateY(12px);
+  z-index: 40;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(250, 243, 228, 0.94) 0%, rgba(232, 217, 188, 0.94) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1.5px solid #9E7330;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(24, 16, 10, 0.8);
+  color: #1B130B;
+  font-family: var(--font-type);
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s var(--ease-tactile);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+
+/* ==================== НОВЫЕ ЭЛЕМЕНТЫ: СЮЖЕТ, НИТИ, ОЗАРЕНИЕ, АРЕСТ, КАРЬЕРА ==================== */
+
+.clue-panel {
+  padding: 8px 12px 8px;
+  gap: 3px;
+}
+
+.clue-case-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 2px;
+  border-bottom: 1px dashed rgba(90, 70, 46, 0.25);
+}
+
+.clue-case-title {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  color: #2A1E12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clue-combo-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FAF2DF;
+  background: linear-gradient(180deg, #B57E22 0%, #835412 100%);
+  border: 1px solid #EBC878;
+  padding: 1px 6px;
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
+  animation: comboPop 0.28s var(--ease-tactile);
+}
+
+.clue-combo-pill[hidden] {
+  display: none;
+}
+
+@keyframes comboPop {
+  0% { transform: scale(0.7); opacity: 0.4; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* Полоска собранных примет Главаря на бланке */
+.mastermind-traits-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mastermind-traits-bar[hidden] {
+  display: none;
+}
+
+.trait-chip {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #6B1717;
+  background: rgba(181, 39, 39, 0.11);
+  border: 1px solid rgba(165, 42, 42, 0.34);
+  border-radius: 3px;
+  padding: 2px 6px;
+  line-height: 1.25;
+}
+
+.clue-panel.is-arrest-phase {
+  background:
+    linear-gradient(180deg, rgba(254, 232, 224, 0.92) 0%, rgba(242, 206, 194, 0.88) 100%),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border-color: #A82824;
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.62),
+    0 0 16px rgba(193, 58, 52, 0.28);
+}
+
+/* ==================== СЛОЙ КАРАНДАШНЫХ СВЯЗЕЙ И НИТЕЙ ==================== */
+.thread-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.thread-shadow {
+  fill: none;
+  stroke: rgba(12, 6, 4, 0.55);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.thread-path {
+  fill: none;
+  stroke: #C6302B;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+  filter: url(#pencil-texture);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawThread 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.thread-sketch {
+  fill: none;
+  stroke: #E8685E;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.5;
+  filter: url(#pencil-texture);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawThread 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.thread-path.is-gold {
+  stroke: #F4C95D;
+  stroke-width: 2.8;
+  opacity: 0.96;
+}
+
+.thread-sketch.is-gold {
+  stroke: #FFF0B8;
+  stroke-width: 1.25;
+  opacity: 0.72;
+}
+
+.thread-pin-ring {
+  fill: none;
+  stroke: #C6302B;
+  stroke-width: 1.6;
+  opacity: 0.88;
+  filter: url(#pencil-texture);
+}
+
+.thread-pin-ring.is-gold {
+  stroke: #F7D47A;
+  stroke-width: 1.9;
+}
+
+.thread-pin-dot {
+  fill: #D93832;
+  stroke: #2A0C0B;
+  stroke-width: 0.9;
+}
+
+.thread-pin-dot.is-gold {
+  fill: #FFE494;
+  stroke: #5E3F08;
+}
+
+@keyframes drawThread {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Подсветка булавки на целевых карточках красной нити */
+.card.is-thread-target .card-pin,
+.card.is-thread-target .card-back-pin {
+  background: #E0443E;
+  box-shadow: 0 0 7px rgba(224, 68, 62, 0.9);
+  transform: scale(1.35);
+}
+
+.card.is-insight-target .card-front {
+  border-color: #F7D47A;
+  box-shadow:
+    0 0 0 1.5px #F7D47A,
+    0 0 18px rgba(247, 212, 122, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* ==================== ФАЗА «ОРДЕР НА АРЕСТ» ==================== */
+.card.is-arrest-dim {
+  opacity: 0.45;
+  filter: saturate(0.55);
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.card.is-arrest-candidate {
+  z-index: 4;
+}
+
+.card.is-arrest-candidate .card-back {
+  border: 2px solid #D14A44;
+  box-shadow:
+    0 0 14px rgba(209, 74, 68, 0.5),
+    0 4px 10px rgba(0, 0, 0, 0.6);
+  animation: suspectPulse 1.4s ease-in-out infinite;
+}
+
+.card.is-arrest-selected {
+  z-index: 5;
+}
+
+.card.is-arrest-selected .card-back {
+  border: 2.5px solid #F7D47A;
+  box-shadow:
+    0 0 22px rgba(247, 212, 122, 0.72),
+    0 0 0 2px rgba(181, 39, 39, 0.75),
+    0 6px 16px rgba(0, 0, 0, 0.72);
+  transform: rotateY(180deg) translateY(-2px) scale(1.03);
+  animation: none;
+}
+
+.card.is-mastermind-caught .card-back {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(224, 173, 46, 0.25), transparent 65%),
+    linear-gradient(175deg, #FBF0E4 0%, #E7CEBA 100%);
+  border: 2px solid #B52727;
+}
+
+.card.is-mastermind-caught .card-stamp {
+  color: #FFF4E6;
+  background: #B52727;
+  border-color: #6B1111;
+}
+
+@keyframes suspectPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(209, 74, 68, 0.38), 0 4px 10px rgba(0, 0, 0, 0.6); }
+  50% { box-shadow: 0 0 18px rgba(235, 196, 104, 0.68), 0 4px 12px rgba(0, 0, 0, 0.65); }
+}
+
+.decision-buttons[hidden],
+.arrest-actions[hidden] {
+  display: none;
+}
+
+.arrest-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-arrest {
+  width: 100%;
+  background: linear-gradient(180deg, #C83630 0%, #861B18 100%);
+  border-color: #EBC878;
+  color: #FFF7EA;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 180, 0.35),
+    0 4px 0 #4D0E0C,
+    0 6px 18px rgba(181, 39, 39, 0.45);
+}
+
+.btn-arrest:disabled {
+  background: linear-gradient(180deg, rgba(48, 35, 26, 0.72) 0%, rgba(30, 21, 16, 0.84) 100%);
+  color: rgba(204, 186, 162, 0.42);
+  text-shadow: none;
+  border-color: rgba(156, 126, 86, 0.24);
+  box-shadow: 0 3px 0 rgba(12, 7, 4, 0.65);
+  cursor: not-allowed;
+}
+
+.btn-arrest:active:not(:disabled) {
+  box-shadow: 0 2px 0 #4D0E0C;
+}
+
+/* ==================== НИЖНИЕ КНОПКИ: ИНТУИЦИЯ, НОЧНАЯ СМЕНА, VIP ==================== */
+.btn-lab,
+.btn-night,
+.btn-vip {
+  padding: 8px 6px;
+  font-size: 11px;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn-lab.is-insight-ready {
+  background: linear-gradient(180deg, #543C18 0%, #33220C 100%);
+  color: #FCE29D;
+  border-color: #F2CB70;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 178, 0.35),
+    0 0 14px rgba(235, 192, 92, 0.35),
+    0 3px 0 #1A1004;
+}
+
+.btn-night {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #272230 0%, #17131E 100%);
+  color: #DED5EE;
+  border: 1.5px solid rgba(164, 144, 204, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 206, 250, 0.14),
+    0 3px 0 #0D0A12;
+}
+
+.btn-night .btn-icon {
+  color: #CBB7F2;
+  width: 14px;
+  height: 14px;
+}
+
+.btn-night.is-active {
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+}
+
+.btn-night:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0D0A12;
+}
+
+/* ==================== ОБНОВЛЁННОЕ ОКНО ПОБЕДЫ ==================== */
+.win-culprit-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-color: rgba(164, 46, 42, 0.56);
+}
+
+.win-culprit-art {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 246, 0.7), rgba(226, 214, 192, 0.6));
+  border-radius: 4px;
+  border: 1.5px solid rgba(90, 70, 48, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0 8px rgba(72, 52, 28, 0.14);
+  padding: 4px;
+  transform: rotate(-1.8deg);
+}
+
+.win-culprit-art .ink-illustration {
+  max-width: 44px;
+  max-height: 44px;
+}
+
+.win-culprit-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.win-culprit-stamp {
+  align-self: flex-start;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #AE2020;
+  background: rgba(181, 39, 39, 0.08);
+  border: 1.5px solid #AE2020;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  transform: rotate(-2.4deg);
+}
+
+.modal-win[open] .win-culprit-stamp {
+  animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.win-culprit-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  color: var(--ink-dark);
+}
+
+.win-culprit-role {
+  font-size: 11.5px;
+  color: #544332;
+}
+
+.win-stats-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.win-stats-3 .stat-value {
+  font-size: 18px;
+}
+
+.accent-brass {
+  color: var(--brass-bright);
+}
+
+.win-promo-banner {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(252, 232, 174, 0.24), rgba(184, 132, 36, 0.22));
+  border: 1px solid rgba(235, 200, 120, 0.56);
+  color: #FCE6A6;
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.win-promo-banner[hidden] {
+  display: none;
+}
+
+.minimap-cell.is-mastermind {
+  background: linear-gradient(135deg, #FCE09B 0%, #D99B2B 100%);
+  border-color: #FFF4CC;
+  box-shadow: 0 0 8px rgba(245, 195, 90, 0.72);
+}
+
+/* ==================== ОКНО ПОРАЖЕНИЯ (ОТЧЁТ ОБ ОТСТРАНЕНИИ) ==================== */
+.lose-stamp-pill {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #FFB4B0;
+  background: rgba(168, 28, 28, 0.32);
+  border: 1.5px solid #D94E48;
+  padding: 3px 7px;
+  border-radius: 3px;
+  transform: rotate(3.5deg);
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.modal-lose[open] .lose-stamp-pill {
+  animation: stampSlam 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.lose-report-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-color: rgba(164, 42, 42, 0.58);
+}
+
+.lose-badge-emblem {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4A2220 0%, #24100E 85%);
+  border: 2px solid #A83A36;
+  color: #F2A59E;
+  padding: 9px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(255, 200, 190, 0.22);
+}
+
+.lose-badge-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+.lose-report-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.lose-report-text {
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #2A1D13;
+  font-weight: 500;
+}
+
+.lose-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(124, 92, 62, 0.42);
+}
+
+.lose-metric {
+  font-family: var(--font-type);
+  font-size: 10px;
+  font-weight: 700;
+  color: #634F3A;
+}
+
+.lose-metric strong {
+  color: #8E1B18;
+}
+
+/* ==================== УДОСТОВЕРЕНИЕ ДЕТЕКТИВА (КАРЬЕРА И МЕДАЛИ) ==================== */
+.career-xp-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(28, 20, 14, 0.86), rgba(16, 11, 8, 0.94)),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #1B130E;
+  border: 1.5px solid rgba(206, 168, 102, 0.36);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.career-xp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+
+.career-next-rank {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-light-muted);
+}
+
+.career-xp-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(200, 155, 70, 0.28);
+  overflow: hidden;
+}
+
+.career-xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #A3701C, var(--brass-bright));
+  border-radius: 2px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.career-section-title {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #C2AA89;
+}
+
+.medals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  max-height: 196px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 168, 102, 0.35) transparent;
+}
+
+.medal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(34, 25, 18, 0.85), rgba(20, 14, 10, 0.92));
+  border: 1px solid rgba(196, 158, 102, 0.22);
+  opacity: 0.52;
+}
+
+.medal-item.is-unlocked {
+  opacity: 1;
+  background:
+    linear-gradient(180deg, rgba(250, 242, 224, 0.86) 0%, rgba(226, 208, 174, 0.88) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border-color: rgba(186, 136, 48, 0.65);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+}
+
+.medal-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #7E6E5D;
+  margin-top: 1px;
+}
+
+.medal-item.is-unlocked .medal-icon {
+  color: #9A6412;
+}
+
+.medal-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.medal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.medal-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-light);
+  line-height: 1.2;
+}
+
+.medal-item.is-unlocked .medal-title {
+  color: #1B1209;
+}
+
+.medal-desc {
+  font-size: 9.8px;
+  color: var(--text-light-muted);
+  line-height: 1.25;
+}
+
+.medal-item.is-unlocked .medal-desc {
+  color: #544331;
+}
+
+.modal-actions-row {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.modal-actions-row .btn-3d {
+  flex: 1;
+  font-size: 12.5px;
+  padding: 10px 8px;
+}
+
+
+/* ==================== НОВЫЕ ТЕМЫ СТОЛА (НАРИСОВАННЫЕ ТЕКСТУРЫ) ==================== */
+body.theme-gold {
+  background:
+    radial-gradient(ellipse 85% 40% at 50% -4%, rgba(252, 212, 110, 0.3), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(16, 10, 4, 0.14) 35%, rgba(8, 5, 2, 0.74) 100%),
+    url('assets/gold-noir.jpg') center top / cover no-repeat #140E07;
+}
+
+body.theme-emerald {
+  --bg-desk: #0A1A14;
+  --brass: #49B882;
+  --brass-bright: #98E8BE;
+  --brass-deep: #1E6342;
+  --brass-glow: rgba(73, 184, 130, 0.42);
+  --leather-top: #143225;
+  --leather-bottom: #0B1F17;
+  --leather-stitch: rgba(152, 232, 190, 0.28);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% -4%, rgba(120, 224, 168, 0.22), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(6, 18, 12, 0.14) 35%, rgba(4, 12, 8, 0.76) 100%),
+    url('assets/emerald-felt.jpg') center top / cover no-repeat #0A1A14;
+}
+
+body.theme-crimson {
+  --bg-desk: #1C0A0D;
+  --brass: #E0785A;
+  --brass-bright: #F7C28E;
+  --brass-deep: #7A2322;
+  --brass-glow: rgba(240, 148, 116, 0.45);
+  --leather-top: #3C1519;
+  --leather-bottom: #210B0E;
+  --leather-stitch: rgba(247, 194, 142, 0.3);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% -4%, rgba(235, 110, 96, 0.24), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(18, 5, 8, 0.14) 35%, rgba(12, 3, 5, 0.78) 100%),
+    url('assets/crimson-velvet.jpg') center top / cover no-repeat #1C0A0D;
+}
+
+body.theme-midnight {
+  --bg-desk: #0B1220;
+  --brass: #7FA9DB;
+  --brass-bright: #C6DDF8;
+  --brass-deep: #2C4A70;
+  --brass-glow: rgba(140, 184, 240, 0.44);
+  --leather-top: #162238;
+  --leather-bottom: #0D1524;
+  --leather-stitch: rgba(198, 221, 248, 0.28);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% -4%, rgba(130, 178, 245, 0.24), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(6, 10, 20, 0.14) 35%, rgba(4, 7, 14, 0.78) 100%),
+    url('assets/midnight-slate.jpg') center top / cover no-repeat #0B1220;
+}
+
+@media (min-width: 520px) {
+  body.theme-gold .app-shell {
+    background: radial-gradient(ellipse 90% 35% at 50% -5%, rgba(252, 212, 110, 0.24), transparent 65%), url('assets/gold-noir.jpg') center top / cover no-repeat #140E07;
+  }
+  body.theme-emerald .app-shell {
+    background: radial-gradient(ellipse 90% 35% at 50% -5%, rgba(110, 224, 165, 0.2), transparent 65%), url('assets/emerald-felt.jpg') center top / cover no-repeat #0A1A14;
+  }
+  body.theme-crimson .app-shell {
+    background: radial-gradient(ellipse 90% 35% at 50% -5%, rgba(235, 110, 96, 0.22), transparent 65%), url('assets/crimson-velvet.jpg') center top / cover no-repeat #1C0A0D;
+  }
+  body.theme-midnight .app-shell {
+    background: radial-gradient(ellipse 90% 35% at 50% -5%, rgba(130, 178, 245, 0.22), transparent 65%), url('assets/midnight-slate.jpg') center top / cover no-repeat #0B1220;
+  }
+}
+
+/* ==================== HUD & ДУЭЛЬ & ХАРДКОР ==================== */
+.hud-right .icon-btn {
+  width: 29px;
+  height: 29px;
+}
+
+@media (max-width: 400px) {
+  .hud-header {
+    gap: 4px;
+  }
+  .hud-left,
+  .hud-right {
+    gap: 4px;
+  }
+  .hud-right .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .life-badge {
+    width: 19px;
+  }
+}
+
+.duel-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(193, 58, 52, 0.28), rgba(110, 24, 22, 0.42));
+  border: 1px solid rgba(235, 130, 110, 0.55);
+  color: #FCE9D8;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.duel-banner[hidden] {
+  display: none;
+}
+
+.duel-banner-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.duel-cancel-btn {
+  border: none;
+  background: transparent;
+  color: #FCE9D8;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.clue-pills-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hardcore-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(90, 68, 42, 0.4);
+  background: rgba(68, 52, 32, 0.14);
+  color: #5C4731;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hardcore-pill .icon-mini {
+  display: inline-flex;
+  width: 11px;
+  height: 11px;
+}
+
+.hardcore-pill.is-hard {
+  background: linear-gradient(180deg, #C42B2B, #871616);
+  border-color: #5E1111;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 6px rgba(181, 39, 39, 0.42);
+}
+
+/* ==================== НИЖНЯЯ ПАНЕЛЬ (4 КНОПКИ) ==================== */
+.bottom-bar-4 {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr 0.9fr 0.95fr;
+  gap: 6px;
+}
+
+.bottom-bar-4 .btn-3d {
+  position: relative;
+  padding: 9px 5px;
+  font-size: 11px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.bottom-bar-4 .btn-3d .btn-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-lab.is-exhausted {
+  opacity: 0.62;
+  filter: grayscale(0.4);
+}
+
+.btn-safe {
+  background:
+    linear-gradient(180deg, rgba(50, 54, 60, 0.78) 0%, rgba(24, 26, 30, 0.9) 100%),
+    url('assets/vault-steel.jpg') center / cover no-repeat #241910;
+  border-color: rgba(214, 174, 114, 0.52);
+  color: #F4E6C8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 210, 0.16),
+    0 3px 0 #0E0A08,
+    0 5px 10px rgba(0, 0, 0, 0.46);
+}
+
+.notify-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F5B942;
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.9);
+}
+
+.notify-dot[hidden] {
+  display: none;
+}
+
+/* ==================== СТАТИСТИКА 4 КОЛОНКИ И ТАЙМЕР ==================== */
+.win-stats-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.win-stats-4 .stat-box {
+  padding: 8px 4px;
+}
+
+.win-stats-4 .stat-value {
+  font-size: 15px;
+}
+
+.next-case-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(28, 20, 14, 0.85), rgba(16, 11, 7, 0.94));
+  border: 1px solid rgba(206, 168, 102, 0.36);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
+  color: var(--brass-bright);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* ==================== РАЗДЕЛИТЕЛИ ПАПКИ (ВКЛАДКИ МОДАЛОК) ==================== */
+.modal-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(12, 8, 5, 0.68);
+  border: 1px solid rgba(200, 155, 70, 0.32);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68);
+}
+
+.tab-btn {
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 7px 8px;
+  background: transparent;
+  color: #B9A790;
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s var(--ease-tactile);
+}
+
+.tab-btn:hover:not(.is-active) {
+  color: #EFE4D2;
+  background: rgba(255, 232, 190, 0.06);
+}
+
+.tab-btn.is-active {
+  background:
+    linear-gradient(180deg, rgba(252, 234, 178, 0.78) 0%, rgba(204, 152, 56, 0.82) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat var(--brass);
+  border-color: #F6DFA0;
+  color: #1A1105;
+  text-shadow: 0 1px 0 rgba(255, 245, 218, 0.45);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 250, 230, 0.62);
+}
+
+.modal-note {
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  line-height: 1.42;
+  color: #2A1F14;
+  background:
+    linear-gradient(180deg, rgba(250, 243, 228, 0.84), rgba(230, 214, 184, 0.86)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(124, 96, 58, 0.48);
+  border-left: 3.5px solid #9A6414;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ==================== ТАБЛИЦА ЛИДЕРОВ + МЕТАЛЛИЧЕСКИЕ МЕДАЛИ + РАМКИ ПРОФИЛЯ ==================== */
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 276px;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 168, 102, 0.35) transparent;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(46, 36, 29, 0.86) 0%, rgba(25, 19, 15, 0.94) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #1F1712;
+  border: 1.5px solid rgba(200, 155, 70, 0.34);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 238, 200, 0.12);
+  transition: transform 0.14s var(--ease-tactile), border-color 0.16s ease;
+}
+
+.lb-row.is-self {
+  box-shadow:
+    0 0 0 1.5px var(--brass-bright),
+    0 4px 14px rgba(235, 192, 92, 0.24),
+    inset 0 0 16px rgba(235, 190, 95, 0.16);
+}
+
+.lb-pos {
+  width: 28px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #BAA68E;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.lb-rank-medal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-type);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.62), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.lb-rank-medal svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lb-rank-medal.is-gold {
+  background:
+    linear-gradient(180deg, #FCE39A 0%, #B88220 100%);
+  border: 1.5px solid #FFF2C4;
+  color: #1F1404;
+}
+
+.lb-rank-medal.is-silver {
+  background: linear-gradient(180deg, #E2E9F2 0%, #8696AA 100%);
+  border: 1.5px solid #F2F6FC;
+  color: #17202B;
+}
+
+.lb-rank-medal.is-bronze {
+  background: linear-gradient(180deg, #E5A978 0%, #945224 100%);
+  border: 1.5px solid #F7CBA6;
+  color: #210F04;
+}
+
+.lb-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lb-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lb-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-frame-badge {
+  font-family: var(--font-type);
+  font-size: 8.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1.5px 5px;
+  border-radius: 3px;
+  background: rgba(200, 155, 70, 0.22);
+  color: var(--brass-bright);
+  border: 1px solid rgba(200, 155, 70, 0.46);
+  flex-shrink: 0;
+}
+
+.lb-meta {
+  font-size: 10.5px;
+  color: var(--text-light-muted);
+}
+
+.lb-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.lb-score strong {
+  font-size: 14px;
+  color: var(--brass-bright);
+}
+
+.lb-score span {
+  font-size: 9.5px;
+  color: var(--text-light-muted);
+}
+
+/* Кастомные рамки профиля в Лидерборде и Ателье */
+.frame-emerald_seal {
+  border-color: rgba(73, 184, 130, 0.78) !important;
+  background:
+    linear-gradient(90deg, rgba(20, 74, 50, 0.72), rgba(14, 26, 20, 0.92)),
+    url('assets/emerald-felt.jpg') center / cover no-repeat !important;
+}
+.frame-emerald_seal .lb-frame-badge {
+  background: rgba(46, 160, 106, 0.34);
+  border-color: #49B882;
+  color: #B4F7D4;
+}
+
+.frame-crimson_wax {
+  border-color: rgba(224, 86, 86, 0.78) !important;
+  background:
+    linear-gradient(90deg, rgba(118, 22, 26, 0.72), rgba(26, 11, 13, 0.92)),
+    url('assets/crimson-velvet.jpg') center / cover no-repeat !important;
+}
+.frame-crimson_wax .lb-frame-badge {
+  background: rgba(196, 48, 48, 0.38);
+  border-color: #E06666;
+  color: #FFD6D0;
+}
+
+.frame-gold_syndicate {
+  border-color: rgba(247, 206, 104, 0.88) !important;
+  background:
+    linear-gradient(90deg, rgba(136, 92, 20, 0.64), rgba(26, 17, 7, 0.9)),
+    url('assets/gold-noir.jpg') center / cover no-repeat !important;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 164, 0.38), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.frame-gold_syndicate .lb-frame-badge {
+  background: linear-gradient(180deg, #E8B852, #A37218);
+  border-color: #FCE29B;
+  color: #1B1206;
+}
+
+.frame-silver_cipher {
+  border-color: rgba(164, 198, 245, 0.82) !important;
+  background:
+    linear-gradient(90deg, rgba(34, 58, 94, 0.74), rgba(14, 20, 32, 0.92)),
+    url('assets/midnight-slate.jpg') center / cover no-repeat !important;
+}
+.frame-silver_cipher .lb-frame-badge {
+  background: rgba(130, 174, 235, 0.3);
+  border-color: #A4C6F5;
+  color: #E6F1FF;
+}
+
+.frame-agency_chief {
+  border-color: rgba(242, 184, 96, 0.92) !important;
+  background:
+    linear-gradient(90deg, rgba(96, 44, 18, 0.78), rgba(28, 15, 9, 0.92)),
+    url('assets/leather-folio.jpg') center / cover no-repeat !important;
+}
+.frame-agency_chief .lb-frame-badge {
+  background: linear-gradient(180deg, #C83A34, #7D1B18);
+  border-color: #F4C46D;
+  color: #FFF4DC;
+}
+
+.empty-note {
+  text-align: center;
+  padding: 20px 12px;
+  font-size: 12.5px;
+  color: var(--text-light-muted);
+}
+
+/* ==================== МИНИ-ИГРА «ВЗЛОМ СЕЙФА» (СТАЛЬНАЯ ДВЕРЬ БАНКА) ==================== */
+.safe-vault-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 12px;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 65%),
+    linear-gradient(180deg, rgba(32, 35, 40, 0.72), rgba(16, 18, 22, 0.88)),
+    url('assets/vault-steel.jpg') center / cover no-repeat #1A1D22;
+  border: 2px solid rgba(166, 174, 184, 0.45);
+  box-shadow:
+    inset 0 2px 14px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 5px 14px rgba(0, 0, 0, 0.62);
+}
+
+/* Угловые заклёпки стальной двери сейфа */
+.safe-vault-box::before,
+.safe-vault-box::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  height: 5px;
+  background:
+    radial-gradient(circle at 3px 2.5px, #8E959E 0 2px, #121417 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 3px) 2.5px, #8E959E 0 2px, #121417 2.5px, transparent 3px);
+  pointer-events: none;
+}
+
+.safe-vault-box::before { top: 6px; }
+.safe-vault-box::after { bottom: 6px; }
+
+.safe-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  padding: 0 6px;
+}
+
+.safe-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #C7CFD8;
+}
+
+.safe-dials {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.safe-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 5px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, #3A3229 0%, #1C1713 50%, #2C241D 100%);
+  border: 1.5px solid rgba(206, 168, 102, 0.56);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.82),
+    0 3px 8px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.safe-dial.is-unlocked {
+  border-color: #45C682;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    0 0 14px rgba(69, 198, 130, 0.42);
+}
+
+.dial-btn {
+  width: 100%;
+  border: 1px solid rgba(226, 184, 102, 0.36);
+  border-radius: 5px;
+  padding: 4px 0;
+  background:
+    linear-gradient(180deg, rgba(214, 170, 88, 0.26), rgba(126, 90, 32, 0.28));
+  color: #F6DFAC;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: transform 0.1s var(--ease-tactile), filter 0.14s ease;
+}
+
+.dial-btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+  border-color: var(--brass-bright);
+}
+
+.dial-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.dial-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dial-digit {
+  font-size: 24px;
+  font-weight: 700;
+  color: #FFF4DC;
+  line-height: 1.15;
+  text-shadow: 0 1px 6px rgba(235, 200, 120, 0.42);
+}
+
+.safe-history {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.safe-empty {
+  font-size: 11px;
+  text-align: center;
+  color: #C2CAD4;
+  padding: 6px 4px;
+}
+
+.safe-empty.is-won {
+  color: #98E8BE;
+  font-weight: 600;
+}
+
+.safe-attempt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(12, 14, 18, 0.62);
+  border: 1px solid rgba(182, 190, 200, 0.2);
+  font-size: 12px;
+}
+
+.safe-attempt-num {
+  color: #9CA6B2;
+  font-size: 10.5px;
+}
+
+.safe-attempt-code {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #F4E6C8;
+}
+
+.safe-lamps {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lamp-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.75);
+}
+
+.lamp-dot.is-exact {
+  background: radial-gradient(circle at 35% 30%, #8BFFBC 0%, #24A863 65%, #115E35 100%);
+  box-shadow: 0 0 8px rgba(47, 185, 114, 0.88);
+}
+
+.lamp-dot.is-misplaced {
+  background: radial-gradient(circle at 35% 30%, #FFF0A8 0%, #E0A22E 65%, #82560A 100%);
+  box-shadow: 0 0 8px rgba(234, 179, 72, 0.88);
+}
+
+.lamp-dot.is-off {
+  background: radial-gradient(circle at 35% 35%, #464C54, #1C2024);
+}
+
+/* ==================== АТЕЛЬЕ И МАГАЗИН STARS (ОБРАЗЦЫ МАТЕРИАЛОВ) ==================== */
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 316px;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 168, 102, 0.35) transparent;
+}
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(46, 36, 28, 0.86) 0%, rgba(24, 18, 14, 0.94) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #1E1610;
+  border: 1.5px solid rgba(200, 155, 70, 0.34);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 238, 200, 0.12);
+}
+
+.shop-item.is-equipped {
+  border-color: var(--brass-bright);
+  box-shadow:
+    0 0 0 1px rgba(245, 206, 120, 0.4),
+    inset 0 0 16px rgba(235, 200, 120, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.52);
+}
+
+.shop-swatch {
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--brass);
+  flex-shrink: 0;
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.68),
+    inset 0 0 0 1px rgba(255, 244, 210, 0.28);
+}
+
+.shop-pack-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  flex-shrink: 0;
+  background:
+    linear-gradient(180deg, rgba(250, 224, 156, 0.24), rgba(146, 102, 30, 0.26)),
+    url('assets/leather-folio.jpg') center / cover no-repeat #24180F;
+  border: 1.5px solid rgba(226, 180, 90, 0.62);
+  color: var(--brass-bright);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 238, 196, 0.24);
+}
+
+.shop-pack-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+.shop-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shop-item-title {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-light);
+}
+
+.shop-item-desc {
+  font-size: 10.5px;
+  line-height: 1.32;
+  color: var(--text-light-muted);
+}
+
+.btn-compact {
+  padding: 7px 10px !important;
+  font-size: 11px !important;
+  flex-shrink: 0;
+  width: auto !important;
+}
+
+/* ==================== НАСТРОЙКИ КАБИНЕТА (МЕХАНИЧЕСКИЕ ЛАТУННЫЕ ТУМБЛЕРЫ) ==================== */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(44, 34, 26, 0.86) 0%, rgba(24, 17, 13, 0.94) 100%),
+    url('assets/charcoal-card.jpg') center / cover no-repeat #1D1510;
+  border: 1px solid rgba(200, 155, 70, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.1), 0 2px 7px rgba(0, 0, 0, 0.42);
+}
+
+.setting-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.setting-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 30%, #443425 0%, #1B140F 82%);
+  border: 1px solid rgba(206, 168, 102, 0.48);
+  color: var(--brass-bright);
+  box-shadow: inset 0 1px 1px rgba(255, 236, 190, 0.25), 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.setting-icon.is-danger {
+  border-color: rgba(214, 86, 78, 0.56);
+  color: #F28078;
+}
+
+.setting-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.setting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.setting-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-light);
+}
+
+.setting-sub {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--text-light-muted);
+}
+
+/* Физический латунный тумблер */
+.brass-switch {
+  position: relative;
+  width: 46px;
+  height: 25px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(182, 146, 94, 0.46);
+  background: linear-gradient(180deg, #16100C 0%, #241A13 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 236, 194, 0.14);
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brass-switch:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+.brass-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #FFF2CC 0%, #C89B46 58%, #6D4B14 100%);
+  border: 1px solid #F7DFA0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brass-switch.is-on {
+  background: linear-gradient(180deg, #1D5E3A 0%, #2C8453 100%);
+  border-color: #63C991;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 0 10px rgba(69, 198, 130, 0.25);
+}
+
+.brass-switch.is-on .brass-switch-knob {
+  transform: translateX(21px);
+}
+
+/* ==================== РЕФЕРАЛЬНАЯ ТЕЛЕГРАММА В КАРЬЕРЕ ==================== */
+.referral-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(250, 242, 224, 0.86) 0%, rgba(228, 210, 178, 0.88) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1.5px solid rgba(176, 128, 48, 0.62);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+}
+
+.referral-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.referral-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #1D1309;
+}
+
+.referral-card-title .icon-inline {
+  color: #8E5810;
+}
+
+.referral-card-desc {
+  font-size: 11px;
+  line-height: 1.36;
+  color: #463726;
+}
+
+.referral-card-desc strong {
+  color: #1E1308;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.is-just-stamped .card-stamp,
+  .modal-win[open] .win-wax-seal,
+  .modal-win[open] .win-culprit-stamp,
+  .modal-win[open] .stat-box,
+  .modal-lose[open] .lose-stamp-pill {
+    animation: none !important;
+  }
+  .btn-amber::after {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   MASTER SKEUOMORPHIC ART DIRECTION & MOTION SYSTEM
+   (Physical Brass Brackets, Jewel Enamel, Knurled Switches, Glass Gauges,
+    Victorian Filigree, 3D Wax Seals, Die-Cut Manila Tabs & Rich Tactile Motion)
+   ============================================================================ */
+
+/* --- 1. КАСТОМНЫЙ АНТИКВАРНЫЙ ЛАТУННЫЙ СКРОЛЛБАР --- */
+.shop-list::-webkit-scrollbar,
+.lb-list::-webkit-scrollbar,
+.archive-list::-webkit-scrollbar,
+.medals-grid::-webkit-scrollbar,
+.safe-history::-webkit-scrollbar {
+  width: 6px;
+}
+
+.shop-list::-webkit-scrollbar-track,
+.lb-list::-webkit-scrollbar-track,
+.archive-list::-webkit-scrollbar-track,
+.medals-grid::-webkit-scrollbar-track,
+.safe-history::-webkit-scrollbar-track {
+  background: rgba(10, 6, 4, 0.55);
+  border-radius: 999px;
+  border: 1px solid rgba(186, 146, 82, 0.18);
+}
+
+.shop-list::-webkit-scrollbar-thumb,
+.lb-list::-webkit-scrollbar-thumb,
+.archive-list::-webkit-scrollbar-thumb,
+.medals-grid::-webkit-scrollbar-thumb,
+.safe-history::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #EBC878 0%, #9E7022 50%, #D9AE56 100%);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 198, 0.45);
+}
+
+/* --- 2. ГЛАВНЫЙ ЭКРАН: ЭМАЛЕВЫЕ КНОПКИ ВЕРДИКТА И МЕДАЛЬОНЫ НИЖНЕЙ ПАНЕЛИ --- */
+.hud-right .icon-btn {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid rgba(226, 186, 112, 0.72);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 240, 198, 0.25), transparent 52%),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #2A221C;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 2px rgba(20, 14, 10, 0.72),
+    inset 0 0 0 3px rgba(214, 174, 102, 0.34),
+    inset 0 1px 2px rgba(255, 238, 196, 0.38);
+}
+
+@media (max-width: 400px) {
+  .hud-right .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.decision-dock {
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 214, 150, 0.11), transparent 65%),
+    linear-gradient(180deg, rgba(42, 26, 17, 0.74) 0%, rgba(18, 11, 7, 0.88) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat var(--leather-bottom);
+  border: 1.5px solid rgba(196, 152, 86, 0.56);
+}
+
+/* Глубокие ювелирные эмалевые кнопки «ЧИСТ» и «УЛИКА» в двойной латунной оправе */
+.btn-clean,
+.btn-evidence {
+  border-radius: 13px;
+  padding: 11px 12px;
+  border: 2px solid #D9B061;
+}
+
+.btn-clean:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 44%, rgba(0, 0, 0, 0.28) 100%),
+    url('assets/enamel-emerald.jpg') center / cover no-repeat #145433;
+  border-color: #DFB76A;
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 12, 7, 0.65),
+    inset 0 0 0 3px rgba(244, 212, 138, 0.36),
+    inset 0 2px 6px rgba(170, 255, 206, 0.24),
+    0 4px 0 #0B2617,
+    0 7px 18px rgba(0, 0, 0, 0.58);
+}
+
+.btn-clean:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.btn-evidence:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 44%, rgba(0, 0, 0, 0.3) 100%),
+    url('assets/enamel-crimson.jpg') center / cover no-repeat #6E1618;
+  border-color: #DFB76A;
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 12, 7, 0.65),
+    inset 0 0 0 3px rgba(244, 212, 138, 0.36),
+    inset 0 2px 6px rgba(255, 174, 166, 0.22),
+    0 4px 0 #38090B,
+    0 7px 18px rgba(0, 0, 0, 0.58);
+}
+
+.btn-evidence:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.btn-arrest:not(:disabled) {
+  border-radius: 13px;
+  background:
+    linear-gradient(180deg, rgba(255, 232, 200, 0.18) 0%, rgba(0, 0, 0, 0.28) 100%),
+    url('assets/enamel-crimson.jpg') center / cover no-repeat #8C1B1B;
+  border: 2px solid #F2CC7C;
+  box-shadow:
+    inset 0 0 0 2px rgba(26, 8, 8, 0.6),
+    inset 0 1px 0 rgba(255, 236, 198, 0.42),
+    0 4px 0 #3E0B0A,
+    0 7px 20px rgba(181, 39, 39, 0.46);
+}
+
+/* Нижние 4 кнопки в виде объёмных латунных медальонов-пилюль */
+.bottom-bar-4 .btn-3d {
+  border-radius: 14px;
+  border-width: 1.8px;
+  padding: 9px 6px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(14, 9, 5, 0.65),
+    inset 0 1px 0 rgba(255, 236, 188, 0.28),
+    0 3px 0 #0C0704,
+    0 5px 12px rgba(0, 0, 0, 0.56);
+}
+
+.bottom-bar-4 .btn-lab {
+  background:
+    linear-gradient(180deg, rgba(64, 44, 28, 0.72), rgba(26, 17, 11, 0.88)),
+    url('assets/leather-folio.jpg') center / cover no-repeat #241810;
+  border-color: rgba(214, 174, 102, 0.68);
+}
+
+.bottom-bar-4 .btn-safe {
+  background:
+    linear-gradient(180deg, rgba(56, 66, 82, 0.74), rgba(22, 27, 36, 0.9)),
+    url('assets/vault-steel.jpg') center / cover no-repeat #1D222B;
+  border-color: rgba(214, 178, 112, 0.72);
+}
+
+.bottom-bar-4 .btn-night {
+  background:
+    linear-gradient(180deg, rgba(48, 42, 68, 0.76), rgba(20, 16, 32, 0.92)),
+    url('assets/midnight-slate.jpg') center / cover no-repeat #191526;
+  border-color: rgba(206, 174, 116, 0.64);
+}
+
+.bottom-bar-4 .btn-vip {
+  background:
+    linear-gradient(180deg, rgba(128, 86, 32, 0.72), rgba(54, 34, 12, 0.88)),
+    url('assets/brass-plate.jpg') center / cover no-repeat #3B2610;
+  border-color: #EBC472;
+  color: #FCE6B2;
+}
+
+/* Вторичные кнопки (Сбросить дело, Дело дня, Начать заново) — шлифованная сталь / пьютер */
+.btn-ghost {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.34) 100%),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #3A3D42;
+  color: #F4EFE6;
+  border: 1.8px solid rgba(176, 182, 190, 0.56);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.78);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(16, 18, 20, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 3.5px 0 #141618,
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: rgba(224, 228, 234, 0.78);
+  filter: brightness(1.09);
+}
+
+.btn-ghost:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.6),
+    0 1.5px 0 #141618;
+}
+
+/* Основные латунные кнопки с двойной фаской и бегущим бликом */
+.btn-amber {
+  background:
+    linear-gradient(180deg, rgba(255, 244, 204, 0.54) 0%, rgba(214, 162, 62, 0.52) 55%, rgba(146, 98, 24, 0.64) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat var(--brass);
+  border: 1.8px solid #F7E0A4;
+  color: #1A1004;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.58);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(84, 52, 10, 0.45),
+    inset 0 1px 0 rgba(255, 252, 238, 0.78),
+    0 4px 0 #5C3D0E,
+    0 7px 18px rgba(0, 0, 0, 0.58);
+}
+
+/* --- 3. ОБЪЁМНЫЕ ЛАТУННЫЕ УГОЛКИ С ВИНТАМИ НА КАЖДОМ МОДАЛЬНОМ ОКНЕ --- */
+.noir-modal {
+  padding: 20px 18px 18px;
+  border-radius: 12px;
+  border: 2px solid #8A6838;
+  background:
+    radial-gradient(ellipse 92% 36% at 50% -4%, rgba(246, 202, 118, 0.16), transparent 64%),
+    linear-gradient(180deg, rgba(44, 28, 19, 0.68) 0%, rgba(19, 12, 8, 0.84) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B110B;
+  box-shadow:
+    inset 0 0 0 2px rgba(24, 14, 8, 0.85),
+    inset 0 1px 0 rgba(255, 234, 186, 0.34),
+    inset 0 -3px 10px rgba(0, 0, 0, 0.68),
+    0 30px 76px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(10, 6, 3, 0.96);
+  overflow: visible;
+}
+
+.noir-modal::before {
+  inset: 7px;
+  border-radius: 7px;
+  border: 1.5px dashed rgba(214, 174, 114, 0.34);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* 4 металлических латунных уголка с винтами */
+.modal-bracket {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  background: url('assets/brass-corner.png') center / contain no-repeat;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.68));
+}
+
+.modal-bracket.br-tl { top: -4px; left: -4px; }
+.modal-bracket.br-tr { top: -4px; right: -4px; transform: scaleX(-1); }
+.modal-bracket.br-bl { bottom: -4px; left: -4px; transform: scaleY(-1); }
+.modal-bracket.br-br { bottom: -4px; right: -4px; transform: scale(-1); }
+
+/* --- 4. КРУПНАЯ КНОПКА ЗАКРЫТИЯ В СТАЛЬНОЙ ОПРАВЕ --- */
+.modal-close-btn {
+  width: 34px;
+  height: 34px;
+  border: 1.8px solid rgba(216, 178, 108, 0.72);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 240, 200, 0.26), transparent 52%),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #2A231E;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 2px rgba(18, 12, 8, 0.72),
+    inset 0 1px 2px rgba(255, 242, 204, 0.4);
+}
+
+/* --- 5. МЕХАНИЧЕСКИЕ ЗАКЛЁПАНЫЕ ПЛАСТИНЫ НАСТРОЕК + НАКАТАННЫЙ ЛАТУННЫЙ ТУМБЛЕР --- */
+.setting-row {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 7px 7px, #C8A258 0 1.6px, #120B06 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #C8A258 0 1.6px, #120B06 2px, transparent 2.5px),
+    radial-gradient(circle at 7px calc(100% - 7px), #C8A258 0 1.6px, #120B06 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #C8A258 0 1.6px, #120B06 2px, transparent 2.5px),
+    linear-gradient(180deg, rgba(46, 36, 28, 0.78) 0%, rgba(22, 16, 12, 0.92) 100%),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1D1510;
+  border: 1.5px solid rgba(206, 168, 96, 0.58);
+  box-shadow:
+    inset 0 0 0 2px rgba(14, 9, 6, 0.75),
+    inset 0 0 0 3px rgba(196, 158, 92, 0.2),
+    0 4px 10px rgba(0, 0, 0, 0.56);
+  transition: transform 0.16s var(--ease-tactile), border-color 0.16s ease;
+}
+
+.setting-row:hover {
+  border-color: rgba(235, 200, 120, 0.8);
+}
+
+.setting-icon {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border: 2px solid #C8A054;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 232, 178, 0.22), transparent 55%),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #241D17;
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 12, 8, 0.8),
+    inset 0 2px 4px rgba(0, 0, 0, 0.75),
+    0 2px 6px rgba(0, 0, 0, 0.62);
+}
+
+/* Тумблер с зелёным стеклянным свечением и накатанным цилиндром из латуни */
+.brass-switch {
+  width: 54px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.8px solid #B59254;
+  background:
+    linear-gradient(180deg, #0E0A08 0%, #221A14 55%, #120D0A 100%);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(255, 238, 198, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.58);
+}
+
+.brass-switch.is-on {
+  border-color: #C9A65E;
+  background:
+    radial-gradient(ellipse 80% 70% at 34% 50%, rgba(110, 255, 176, 0.55), transparent 68%),
+    linear-gradient(180deg, #0D4B2C 0%, #24A362 52%, #136B3F 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 0 10px rgba(72, 240, 152, 0.45),
+    0 0 14px rgba(52, 224, 134, 0.34);
+}
+
+.brass-switch-knob {
+  top: 2px;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 250, 226, 0.58), transparent 52%),
+    url('assets/brass-knurl.png') center / 135% no-repeat #C89B46;
+  border: 1.5px solid #F6DDA0;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.85),
+    inset 0 1px 2px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 3px rgba(72, 46, 8, 0.72);
+  transition: transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.brass-switch:not(.is-on) .brass-switch-knob {
+  filter: saturate(0.28) brightness(0.76);
+  border-color: #8E949C;
+}
+
+.brass-switch.is-on .brass-switch-knob {
+  transform: translateX(25px);
+}
+
+/* --- 6. РАЗДЕЛИТЕЛИ ПАПКИ (ЛАТУННАЯ ПЛАНКА С ПРОРЕЗЯМИ) --- */
+.modal-tabs {
+  gap: 6px;
+  padding: 6px;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 6px 6px, #2A1C0A 0 1.4px, transparent 1.8px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #2A1C0A 0 1.4px, transparent 1.8px),
+    radial-gradient(circle at 6px calc(100% - 6px), #2A1C0A 0 1.4px, transparent 1.8px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #2A1C0A 0 1.4px, transparent 1.8px),
+    linear-gradient(180deg, rgba(168, 130, 68, 0.36) 0%, rgba(72, 50, 22, 0.52) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat #2A1E12;
+  border: 1.5px solid rgba(218, 178, 102, 0.64);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.62),
+    0 3px 8px rgba(0, 0, 0, 0.52);
+}
+
+.tab-btn {
+  border-radius: 6px;
+  padding: 7px 6px;
+  background:
+    linear-gradient(180deg, rgba(46, 46, 48, 0.82), rgba(26, 26, 28, 0.92)),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #232325;
+  border: 1px solid rgba(154, 158, 166, 0.32);
+  color: #D0C4B2;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.68);
+}
+
+.tab-btn.is-active {
+  background:
+    linear-gradient(180deg, rgba(255, 242, 196, 0.62) 0%, rgba(206, 154, 56, 0.66) 100%),
+    url('assets/brass-plate.jpg') center / cover no-repeat var(--brass);
+  border: 1.5px solid #FBE6AD;
+  color: #1A1004;
+  box-shadow:
+    0 2px 7px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 254, 240, 0.78);
+}
+
+/* --- 7. МАГАЗИН АТЕЛЬЕ: РЕАЛЬНЫЕ МАТЕРИАЛЫ + ВИКТОРИАНСКАЯ ФИЛИГРАНЬ + 3D СУРГУЧ --- */
+.shop-item {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1.8px solid rgba(206, 168, 98, 0.56);
+  box-shadow:
+    inset 0 0 0 2px rgba(16, 10, 6, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.55);
+  animation: rowCascade 0.34s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * 45ms) both;
+}
+
+/* Уникальные физические фактуры для каждой темы стола */
+.shop-theme-default {
+  background:
+    linear-gradient(180deg, rgba(64, 42, 24, 0.52), rgba(28, 17, 10, 0.74)),
+    url('assets/wood-desk.jpg') center / cover no-repeat #2B1A0F;
+  border-color: #C89E54;
+}
+
+.shop-theme-midnight {
+  background:
+    linear-gradient(180deg, rgba(26, 40, 68, 0.62), rgba(12, 19, 34, 0.82)),
+    url('assets/midnight-slate.jpg') center / cover no-repeat #131F36;
+  border-color: #8EB2DF;
+  box-shadow:
+    inset 0 0 0 3px rgba(10, 16, 28, 0.5),
+    inset 0 0 0 4.5px rgba(176, 206, 246, 0.25),
+    0 4px 12px rgba(0, 0, 0, 0.58);
+}
+
+.shop-theme-emerald {
+  background:
+    linear-gradient(180deg, rgba(16, 74, 46, 0.52), rgba(8, 38, 24, 0.76)),
+    url('assets/emerald-felt.jpg') center / cover no-repeat #0E3B25;
+  border-color: #D8B464;
+}
+
+.shop-theme-crimson {
+  background:
+    linear-gradient(180deg, rgba(102, 18, 26, 0.52), rgba(44, 7, 12, 0.78)),
+    url('assets/crimson-velvet.jpg') center / cover no-repeat #420B12;
+  border-color: #E2B86A;
+}
+
+.shop-theme-gold {
+  background:
+    linear-gradient(180deg, rgba(140, 98, 28, 0.56), rgba(46, 30, 8, 0.78)),
+    url('assets/gold-noir.jpg') center / cover no-repeat #362208;
+  border-color: #FCE09B;
+}
+
+/* Золотая викторианская филигрань в углах люксовых тем и Топ-1 */
+.shop-theme-emerald::before,
+.shop-theme-crimson::before,
+.shop-theme-gold::before,
+.lb-row.is-top-1::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 26px;
+  height: 26px;
+  background: url('assets/filigree-corner.png') center / contain no-repeat;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.shop-theme-emerald::after,
+.shop-theme-crimson::after,
+.shop-theme-gold::after,
+.lb-row.is-top-1::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+  background: url('assets/filigree-corner.png') center / contain no-repeat;
+  transform: scale(-1);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+/* Превью рамок профиля в Ателье с заклёпками и 3D-сургучом */
+.frame-preview-card {
+  background:
+    radial-gradient(circle at 6px 6px, #D2AE64 0 1.4px, #120C06 1.8px, transparent 2.2px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #D2AE64 0 1.4px, #120C06 1.8px, transparent 2.2px),
+    radial-gradient(circle at 6px calc(100% - 6px), #D2AE64 0 1.4px, #120C06 1.8px, transparent 2.2px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #D2AE64 0 1.4px, #120C06 1.8px, transparent 2.2px),
+    linear-gradient(180deg, rgba(46, 38, 32, 0.84), rgba(22, 18, 15, 0.94)),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #241E1A;
+}
+
+.frame-gold_syndicate .shop-item-title,
+.frame-gold_syndicate .shop-item-desc {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+}
+
+.frame-wax-mini {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+  transform: rotate(-8deg);
+}
+
+/* --- 8. КАРЬЕРА: СТЕКЛЯННАЯ ВАКУУМНАЯ ТРУБКА XP, ВЫРУБНЫЕ ПАПКИ И ТЕЛЕГРАММА НА КНОПКЕ --- */
+.career-xp-box {
+  padding: 11px 13px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 6px 6px, #9DA4AD 0 1.5px, #101215 2px, transparent 2.4px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #9DA4AD 0 1.5px, #101215 2px, transparent 2.4px),
+    radial-gradient(circle at 6px calc(100% - 6px), #9DA4AD 0 1.5px, #101215 2px, transparent 2.4px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #9DA4AD 0 1.5px, #101215 2px, transparent 2.4px),
+    linear-gradient(180deg, rgba(44, 48, 54, 0.78), rgba(22, 24, 28, 0.9)),
+    url('assets/pewter-steel.jpg') center / cover no-repeat #1F2227;
+  border: 1.5px solid rgba(164, 170, 178, 0.5);
+  box-shadow:
+    inset 0 0 0 2px rgba(10, 12, 14, 0.75),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.career-xp-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(6, 5, 4, 0.88) 0%, rgba(28, 22, 16, 0.82) 60%, rgba(12, 9, 7, 0.92) 100%);
+  border: 1.5px solid rgba(206, 168, 102, 0.52);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(255, 240, 200, 0.2);
+}
+
+/* Блик стеклянной трубки поверх XP-шкалы */
+.career-xp-track::after {
+  content: '';
+  position: absolute;
+  inset: 1px 3px 55% 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.career-xp-fill {
+  position: relative;
+  min-width: 14px;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, #FFF2BD 0%, #E5A93B 46%, #8C560D 100%);
+  box-shadow:
+    0 0 12px rgba(242, 184, 68, 0.65),
+    inset 0 0 0 1px rgba(255, 246, 206, 0.65);
+  overflow: hidden;
+}
+
+.career-xp-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 252, 232, 0.55), transparent);
+  animation: tubeShimmer 2.8s ease-in-out infinite;
+}
+
+/* Вырубные архивные карточки статистики (форма папки-разделителя с ушком сверху) */
+.win-stats-4 .stat-box {
+  position: relative;
+  padding: 10px 4px 8px;
+  border-radius: 4px;
+  clip-path: polygon(0 14%, 14% 14%, 20% 0, 80% 0, 86% 14%, 100% 14%, 100% 100%, 0 100%);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+}
+
+/* Реферальная телеграмма с металлической кнопкой-гвоздиком */
+.referral-card {
+  position: relative;
+  padding: 13px 12px 11px;
+  border-radius: 3px;
+  background:
+    linear-gradient(178deg, rgba(252, 246, 232, 0.84) 0%, rgba(228, 211, 178, 0.88) 100%),
+    url('assets/dossier-paper.jpg') center / cover no-repeat var(--paper-cream);
+  border: 1px solid rgba(124, 96, 58, 0.62);
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.52),
+    2px 2px 0 rgba(212, 196, 166, 0.52);
+}
+
+.referral-pin {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #D8DCE2 0%, #6A7078 55%, #23262B 100%);
+  border: 1px solid #16181B;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.58);
+  pointer-events: none;
+}
+
+/* Прошитые кожаные ячейки медалей */
+.medal-item {
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(40, 28, 20, 0.88), rgba(20, 13, 9, 0.94)),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B120C;
+  border: 1.5px solid rgba(196, 158, 102, 0.34);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(12, 8, 5, 0.65),
+    inset 0 0 0 3.5px rgba(210, 174, 114, 0.16),
+    0 3px 8px rgba(0, 0, 0, 0.48);
+}
+
+.medal-icon {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #545A62, #1C1F24);
+  border: 1px solid rgba(168, 174, 182, 0.45);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.medal-item.is-unlocked .medal-icon {
+  background: radial-gradient(circle at 32% 28%, #FFF0B8, #B87F1E);
+  border-color: #FCE29B;
+  color: #1C1104;
+}
+
+/* --- 9. ОКНО ПОБЕДЫ: 3D ГЛЯНЦЕВАЯ СУРГУЧНАЯ ПЕЧАТЬ --- */
+.win-wax-seal-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.72));
+  transform: rotate(-6deg);
+}
+
+.modal-win[open] .win-wax-seal-img {
+  animation: waxDrop 0.48s cubic-bezier(0.22, 1.35, 0.36, 1) 0.14s both;
+}
+
+/* --- 10. ОКНО ПОРАЖЕНИЯ: ДРАМАТИЧНАЯ ОТДАЧА ПРИ ОТКРЫТИИ --- */
+.modal-lose[open] {
+  animation: loseRecoil 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 11. ЛИДЕРБОРД: КАСКАД СТРОК И ТИСНЁНЫЕ МЕДАЛИ --- */
+.lb-row {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  animation: rowCascade 0.32s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * 42ms) both;
+}
+
+.archive-item {
+  flex-shrink: 0;
+}
+
+.lb-row:hover {
+  transform: translateY(-1px);
+  border-color: rgba(235, 200, 120, 0.72);
+}
+
+/* --- 12. ADSGRAM ЛАБОРАТОРИЯ: МЕХАНИЧЕСКИЙ СЧЁТЧИК И СТЕКЛЯННАЯ ШКАЛА С ДЕЛЕНИЯМИ --- */
+.ad-countdown {
+  position: relative;
+  min-width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1B1206;
+  background:
+    radial-gradient(circle at 4px 4px, #3A260C 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 4px) 4px, #3A260C 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 4px calc(100% - 4px), #3A260C 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #3A260C 0 1.2px, transparent 1.6px),
+    linear-gradient(180deg, #F4E9D2 0%, #D9C398 48%, #B49A6A 50%, #E8D7B4 100%);
+  border: 2.5px solid #C89E52;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+
+.ad-slip {
+  padding: 14px 16px;
+  text-align: center;
+}
+
+.ad-clamp {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 36px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #F5DA92, #9A6E24, #DFB664);
+  border: 1px solid #3A250A;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+.ad-clamp-l { left: -4px; }
+.ad-clamp-r { right: -4px; }
+
+.ad-gauge-housing {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 5px 50%, #3E2A0E 0 1.8px, #E6C274 2.2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 5px) 50%, #3E2A0E 0 1.8px, #E6C274 2.2px, transparent 3px),
+    linear-gradient(180deg, #DFBE74, #8D6524);
+  border: 1.5px solid #4E3410;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 218, 0.65);
+}
+
+.ad-progress-track {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #241910 0%, #3C2C1D 60%, #1C130C 100%);
+  border: 1px solid #3A2712;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.ad-progress-fill {
+  height: 100%;
+  background: linear-gradient(180deg, #FFF0B2 0%, #F2A832 52%, #B56210 100%);
+  box-shadow: 0 0 14px rgba(248, 178, 60, 0.78);
+}
+
+.ad-gauge-ticks {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(28, 18, 10, 0.55) 0 1px,
+    transparent 1px 9px
+  );
+  background-size: 100% 45%;
+  background-position: top;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* --- 13. БОГАТАЯ СИСТЕМА АНИМАЦИЙ (DEAL, WAX DROP, CASCADE, SHIMMER, RECOIL) --- */
+@keyframes cardDeal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92) rotate(-1.5deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01) rotate(0.3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.card.is-dealing {
+  animation: cardDeal 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--deal-i, 0) * 20ms) both;
+}
+
+@keyframes waxDrop {
+  0% {
+    opacity: 0;
+    transform: rotate(-28deg) scale(1.85);
+  }
+  62% {
+    opacity: 1;
+    transform: rotate(4deg) scale(0.92);
+  }
+  82% {
+    transform: rotate(-8deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes loseRecoil {
+  0% { transform: translateY(12px) scale(0.96); }
+  45% { transform: translateX(-4px) scale(1.01); }
+  65% { transform: translateX(3px) scale(1); }
+  85% { transform: translateX(-2px); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes rowCascade {
+  0% {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tubeShimmer {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(140%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.is-dealing,
+  .shop-item,
+  .lb-row,
+  .modal-win[open] .win-wax-seal-img,
+  .modal-lose[open],
+  .career-xp-fill::after {
+    animation: none !important;
+  }
+}
+
+
+/* ==================== ПЛЕТЁНЫЕ ВЕРЁВКИ: НАТЯЖЕНИЕ, СМАТЫВАНИЕ И СТИЛИ ==================== */
+:root {
+  --rope-color: #C9352E;
+  --rope-hi: #FF9C8D;
+  --rope-pin: #D93E36;
+}
+
+body[data-thread-style="emerald_cord"] {
+  --rope-color: #26A264;
+  --rope-hi: #A8F5CE;
+  --rope-pin: #38C97F;
+}
+
+body[data-thread-style="gold_silk"] {
+  --rope-color: #DCA43A;
+  --rope-hi: #FFF2BE;
+  --rope-pin: #F2C35D;
+}
+
+body[data-thread-style="cyan_cipher"] {
+  --rope-color: #3E9FE0;
+  --rope-hi: #D4F0FF;
+  --rope-pin: #64C2FF;
+}
+
+.thread-group {
+  transition: opacity 0.22s ease;
+}
+
+.rope-shadow {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.56);
+  stroke-width: 4.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ropeStretch 0.34s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+
+.rope-core {
+  fill: none;
+  stroke: var(--rope-color);
+  stroke-width: 3.1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.48));
+  animation: ropeStretch 0.34s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+}
+
+.rope-core.is-gold {
+  stroke: #E9B949;
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 6px rgba(247, 212, 122, 0.72));
+}
+
+.rope-braid {
+  fill: none;
+  stroke: var(--rope-hi);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-dasharray: 4.5 3.5;
+  opacity: 0;
+  animation: ropeBraidReveal 0.28s ease-out forwards;
+}
+
+.rope-braid.is-gold {
+  stroke: #FFF7D4;
+}
+
+.rope-pin-head {
+  fill: var(--rope-pin);
+  stroke: rgba(24, 14, 10, 0.78);
+  stroke-width: 1.25;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pinPop 0.26s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.rope-pin-head.is-gold {
+  fill: #F5C95F;
+}
+
+.rope-pin-head.is-anchor {
+  fill: #E2B45A;
+}
+
+.rope-pin-glint {
+  fill: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+}
+
+.pin-ripple {
+  fill: none;
+  stroke: var(--rope-hi);
+  stroke-width: 1.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pinRipple 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.pin-ripple.is-gold {
+  stroke: #FFF0B3;
+}
+
+/* Анимация плавного сматывания старых верёвок при выборе нового квадрата! */
+.thread-group.is-retracting .rope-core,
+.thread-group.is-retracting .rope-shadow {
+  animation: ropeRetract 0.23s cubic-bezier(0.4, 0, 0.85, 0.6) forwards !important;
+}
+
+.thread-group.is-retracting .rope-braid,
+.thread-group.is-retracting .rope-pin-head,
+.thread-group.is-retracting .rope-pin-glint,
+.thread-group.is-retracting .pin-ripple {
+  opacity: 0 !important;
+  transition: opacity 0.16s ease;
+}
+
+@keyframes ropeStretch {
+  0% { stroke-dashoffset: 1; }
+  78% { stroke-dashoffset: -0.02; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes ropeRetract {
+  0% { stroke-dashoffset: 0; opacity: 0.9; }
+  100% { stroke-dashoffset: 1; opacity: 0; }
+}
+
+@keyframes ropeBraidReveal {
+  0% { opacity: 0; }
+  100% { opacity: 0.72; }
+}
+
+@keyframes pinPop {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pinRipple {
+  0% { transform: scale(0.8); opacity: 0.92; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* ==================== СТИЛИ ШТАМПОВ НА КАРТОЧКАХ (STARS) ==================== */
+body[data-stamp-style="gold_foil"] .card-stamp {
+  background: linear-gradient(135deg, #F8DC88 0%, #C68E28 50%, #FCE7A6 100%) !important;
+  color: #241605 !important;
+  border-color: #8C5E10 !important;
+  box-shadow: 0 1px 6px rgba(235, 190, 82, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+body[data-stamp-style="royal_wax"] .card-back.is-evidence .card-stamp {
+  background: linear-gradient(180deg, #B52424, #741212);
+  color: #FFF4E4;
+  border-color: #4D0A0A;
+  box-shadow: 0 2px 5px rgba(120, 18, 18, 0.45);
+}
+
+body[data-stamp-style="royal_wax"] .card-back.is-clean .card-stamp {
+  background: linear-gradient(180deg, #1E7D4E, #114D2F);
+  color: #F2FFF7;
+  border-color: #0B3520;
+  box-shadow: 0 2px 5px rgba(16, 82, 48, 0.4);
+}
+
+/* ==================== ДИНАМИЧЕСКОЕ РАСШИРЕНИЕ ДОСКИ 4×4 -> 4×5 ==================== */
+.board-grid {
+  transition: gap 0.35s ease;
+}
+
+.board-grid.is-expanded {
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.board-grid.is-expanded .ink-illustration {
+  max-width: 46px;
+  max-height: 46px;
+}
+
+.board-grid.is-expanded .card-name,
+.board-grid.is-expanded .card-back-name {
+  font-size: 10.5px;
+}
+
+.board-grid.is-expanded .card-back-clue {
+  font-size: 8px;
+}
+
+.board-grid.is-expanded .card-stamp {
+  font-size: 8.5px;
+  padding: 1.5px 5px;
+}
+
+.board-mat.is-expanding {
+  animation: boardExpandGlow 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes boardExpandGlow {
+  0% { box-shadow: inset 0 0 0 rgba(245, 200, 100, 0), 0 0 0 rgba(245, 200, 100, 0); }
+  35% { box-shadow: inset 0 0 28px rgba(245, 200, 100, 0.45), 0 0 26px rgba(245, 200, 100, 0.55); border-color: rgba(252, 224, 148, 0.85); }
+  100% { box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.72), 0 2px 10px rgba(0, 0, 0, 0.4); }
+}
+
+.card.is-reinforce-entering {
+  animation: reinforceCardEnter 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) calc(var(--deal-i, 0) * 75ms) both;
+}
+
+@keyframes reinforceCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.76) rotateX(-24deg);
+    filter: brightness(1.55);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03) rotateX(0deg);
+    filter: brightness(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+/* ==================== БЛИЦ-ДОПРОС И 4 ВКЛАДКИ АТЕЛЬЕ ==================== */
+.modal-tabs-4 .tab-btn {
+  padding: 6px 4px;
+  font-size: 11px;
+}
+
+.blitz-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(18, 13, 10, 0.88), rgba(10, 7, 5, 0.94));
+  border: 1.5px solid rgba(200, 155, 70, 0.42);
+  margin: 10px 0 12px;
+}
+
+.blitz-timer {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(200, 155, 70, 0.2);
+  color: var(--brass-bright);
+  font-weight: 700;
+}
+
+.blitz-timer.is-urgent {
+  background: rgba(205, 48, 48, 0.35);
+  color: #FFD0C8;
+}
+
+.blitz-question {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #F4EAD8;
+  min-height: 62px;
+}
+
+.shop-thread-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      var(--t-col),
+      var(--t-col) 5px,
+      var(--t-hi) 5px,
+      var(--t-hi) 7.5px
+    );
+  border: 2px solid var(--t-hi);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.shop-subhead {
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+  padding: 6px 2px 2px;
+}
+
+.shop-stamp-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 28px;
+  border-radius: 4px;
+  font-family: var(--font-type);
+  font-size: 9px;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  transform: rotate(-5deg);
+  flex-shrink: 0;
+}
+
+.stamp-preview-classic { color: #D4423C; background: rgba(212, 66, 60, 0.14); }
+.stamp-preview-royal_wax { color: #FFF4E4; background: linear-gradient(180deg, #B52424, #741212); border-color: #E07868; }
+.stamp-preview-gold_foil { color: #241605; background: linear-gradient(135deg, #F8DC88, #C68E28, #FCE7A6); border-color: #FCE7A6; }
+
+
+/* ==================== HUD COMPACT & SAFE CHIPS ==================== */
+.case-badge {
+  max-width: 155px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 390px) {
+  .hud-header {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .case-badge {
+    max-width: 112px;
+    font-size: 11px;
+    padding: 4px 7px 4px 16px;
+  }
+  .timer-pill {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .life-badge {
+    width: 18px;
+    height: 18px;
+  }
+  .hud-right .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.safe-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(244, 232, 208, 0.78);
+}
+
+.safe-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.safe-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.safe-dot.is-exact {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+}
+
+.safe-dot.is-misplaced {
+  background: #eab308;
+  box-shadow: 0 0 6px rgba(234, 179, 8, 0.7);
+}
+
+.safe-dot.is-absent {
+  background: #64748b;
+}
+
+.safe-attempt-chips {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.safe-digit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 28px;
+  border-radius: 5px;
+  font-family: var(--font-type);
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.safe-digit-chip.is-exact {
+  background: rgba(34, 197, 94, 0.24);
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.safe-digit-chip.is-misplaced {
+  background: rgba(234, 179, 8, 0.24);
+  border-color: #eab308;
+  color: #fef08a;
+}
+
+.safe-digit-chip.is-absent {
+  background: rgba(100, 116, 139, 0.2);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: rgba(226, 232, 240, 0.65);
+}
+
+.safe-attempt-summary {
+  font-size: 11px;
+  color: rgba(244, 232, 208, 0.72);
+  min-width: 44px;
+  text-align: right;
+}
+
+
+/* ==================== ВЗЛОМ СЕЙФА: ТРЕКЕР ЦИФР И ИНДИКАТОРЫ ==================== */
+.safe-legend-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: rgba(244, 232, 208, 0.78);
+}
+
+.lamp-dot.is-absent {
+  background: #64748b;
+  box-shadow: none;
+}
+
+.safe-dial {
+  position: relative;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.safe-dial.is-focused {
+  border-color: #f5c968 !important;
+  box-shadow: 0 0 0 2px rgba(245, 201, 104, 0.28), 0 6px 14px rgba(0, 0, 0, 0.55) !important;
+}
+
+.safe-dial.is-solved {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.34) !important;
+}
+
+.dial-lock-tag {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: #14532d;
+  color: #bbf7d0;
+  border: 1px solid #22c55e;
+  line-height: 1.2;
+}
+
+.safe-digit-tracker {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.safe-key {
+  height: 28px;
+  border-radius: 5px;
+  border: 1px solid rgba(206, 168, 98, 0.34);
+  background: linear-gradient(180deg, rgba(44, 34, 24, 0.9), rgba(22, 16, 11, 0.96));
+  color: #f4e8d0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.safe-key:active:not(:disabled) {
+  transform: translateY(1px) scale(0.95);
+}
+
+.safe-key.is-exact {
+  background: rgba(22, 163, 74, 0.32);
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.safe-key.is-misplaced {
+  background: rgba(234, 179, 8, 0.28);
+  border-color: #eab308;
+  color: #fef08a;
+}
+
+.safe-key.is-absent {
+  background: rgba(30, 34, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: rgba(148, 163, 184, 0.45);
+  text-decoration: line-through;
+}
+
+/* ==================== ПОЛОСА ЭКСПЕРТИЗ В ПРОФИЛЕ ==================== */
+.career-forensic-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(46, 36, 26, 0.85), rgba(22, 16, 11, 0.94)),
+    url('assets/pewter-steel.jpg') center / cover no-repeat;
+  border: 1px solid rgba(212, 170, 92, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.15), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.career-forensic-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.career-forensic-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #efe2c8;
+}
+
+.career-forensic-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  padding: 2px 9px;
+  border-radius: 5px;
+  background: rgba(12, 9, 6, 0.65);
+  border: 1px solid rgba(212, 170, 92, 0.45);
+}
+
+/* ==================== КАРТОЧНЫЕ МИНИ-ИГРЫ (ПЛЁНКА / УФ / ПОРТСИГАР / ЗАМОК) ==================== */
+.cmg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: radial-gradient(circle at 50% 40%, rgba(16, 12, 8, 0.78), rgba(4, 3, 2, 0.92));
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cmg-overlay.is-open {
+  opacity: 1;
+}
+
+.cmg-overlay.is-closing {
+  opacity: 0;
+}
+
+.cmg-card {
+  position: relative;
+  width: 100%;
+  max-width: 372px;
+  border-radius: 14px;
+  padding: 16px 15px 14px;
+  background:
+    radial-gradient(ellipse 90% 35% at 50% -5%, rgba(246, 202, 118, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(42, 28, 19, 0.86), rgba(18, 12, 8, 0.96)),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B110B;
+  border: 1.8px solid rgba(218, 178, 102, 0.58);
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 11, 6, 0.85),
+    inset 0 1px 0 rgba(255, 234, 186, 0.3),
+    0 24px 60px rgba(0, 0, 0, 0.9);
+  color: #f4e8d0;
+  transform: translateY(18px) scale(0.94);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.cmg-overlay.is-open .cmg-card {
+  transform: translateY(0) scale(1);
+}
+
+.cmg-overlay.is-closing .cmg-card {
+  transform: translateY(12px) scale(0.95);
+}
+
+.cmg-card.is-success-flash {
+  border-color: #22c55e;
+  box-shadow: 0 0 36px rgba(34, 197, 94, 0.45), 0 24px 60px rgba(0, 0, 0, 0.9);
+}
+
+.cmg-card.is-fail-shake {
+  border-color: #ef4444;
+  animation: cmgFailShake 0.36s ease;
+}
+
+@keyframes cmgFailShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px) rotate(-0.8deg); }
+  50% { transform: translateX(6px) rotate(0.8deg); }
+  75% { transform: translateX(-4px); }
+}
+
+.cmg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cmg-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmg-kicker {
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: rgba(235, 200, 120, 0.72);
+}
+
+.cmg-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #F6E6C6;
+}
+
+.cmg-timer {
+  font-family: var(--font-type);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(44, 34, 24, 0.95), rgba(20, 15, 10, 0.98));
+  border: 1px solid rgba(212, 170, 92, 0.55);
+  color: #F5C968;
+}
+
+.cmg-timer.is-urgent {
+  background: rgba(153, 27, 27, 0.45);
+  border-color: #ef4444;
+  color: #fecaca;
+  animation: pulseUrgent 0.6s ease infinite alternate;
+}
+
+@keyframes pulseUrgent {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.cmg-time-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(212, 170, 92, 0.25);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.cmg-time-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #C89B46, #F5D280);
+  transition: width 0.95s linear;
+}
+
+.cmg-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(244, 232, 208, 0.88);
+  margin: 0 0 10px;
+}
+
+/* 1. Плёнка 35мм */
+.cmg-film-stage {
+  position: relative;
+  height: 164px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid rgba(168, 174, 182, 0.45);
+  background:
+    linear-gradient(180deg, rgba(24, 20, 18, 0.82), rgba(14, 12, 12, 0.9)),
+    url('assets/vault-steel.jpg') center / cover no-repeat;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.cmg-film-sprockets {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 16px;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, #0b0a0a 0 8px, rgba(235, 200, 120, 0.35) 8px 18px, #0b0a0a 18px 26px);
+  opacity: 0.78;
+}
+.cmg-film-sprockets.top { top: 0; border-bottom: 1px solid rgba(235, 200, 120, 0.25); }
+.cmg-film-sprockets.bottom { bottom: 0; border-top: 1px solid rgba(235, 200, 120, 0.25); }
+
+.cmg-film-frames {
+  position: absolute;
+  inset: 18px 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cmg-film-frames span {
+  border: 1px dashed rgba(235, 200, 120, 0.22);
+  border-radius: 4px;
+  padding: 4px;
+  font-family: var(--font-type);
+  font-size: 9px;
+  color: rgba(235, 200, 120, 0.35);
+}
+
+.cmg-film-target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #EBC878;
+  background: radial-gradient(circle, rgba(235, 200, 120, 0.35), rgba(180, 120, 30, 0.14));
+  color: #FEF08A;
+  font-family: var(--font-type);
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.cmg-film-target.is-found {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.42);
+  color: #bbf7d0;
+  transform: translate(-50%, -50%) scale(1.12);
+  z-index: 5;
+}
+
+.cmg-film-mask,
+.cmg-uv-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 7, 10, 0.96);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cmg-progress-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.cmg-pill {
+  text-align: center;
+  padding: 5px 4px;
+  border-radius: 5px;
+  font-family: var(--font-type);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(16, 12, 9, 0.8);
+  border: 1px solid rgba(212, 170, 92, 0.3);
+  color: rgba(244, 232, 208, 0.55);
+  transition: all 0.2s ease;
+}
+
+.cmg-pill.is-done {
+  background: rgba(22, 163, 74, 0.28);
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+/* 2. УФ-дневник + словарь */
+.cmg-uv-page {
+  position: relative;
+  height: 148px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid rgba(167, 139, 250, 0.45);
+  background:
+    linear-gradient(180deg, rgba(246, 234, 208, 0.88), rgba(216, 194, 152, 0.92)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.cmg-uv-lines {
+  position: absolute;
+  inset: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11px;
+  color: rgba(48, 34, 20, 0.45);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cmg-uv-num {
+  position: absolute;
+  font-family: var(--font-type);
+  font-size: 24px;
+  font-weight: 700;
+  color: #a78bfa;
+  text-shadow: 0 0 12px rgba(139, 92, 246, 0.95), 0 0 4px #ffffff;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cmg-dict-head {
+  margin-top: 9px;
+  margin-bottom: 5px;
+  font-family: var(--font-type);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(235, 200, 120, 0.78);
+}
+
+.cmg-dict {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmg-dict-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 168, 85, 0.36);
+  background: linear-gradient(180deg, rgba(38, 28, 20, 0.9), rgba(20, 15, 10, 0.96));
+  color: #f4e8d0;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.16s ease;
+}
+
+.cmg-dict-btn:active {
+  transform: scale(0.98);
+}
+
+.cmg-dict-btn.is-correct {
+  border-color: #22c55e;
+  background: rgba(22, 163, 74, 0.3);
+}
+
+.cmg-dict-btn.is-wrong {
+  border-color: #ef4444;
+  background: rgba(220, 38, 38, 0.3);
+}
+
+.cmg-dict-code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(235, 200, 120, 0.16);
+  border: 1px solid rgba(235, 200, 120, 0.42);
+  color: #F5C968;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+
+/* 3. Портсигар с физикой */
+.cmg-cig-blueprint {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: rgba(14, 10, 7, 0.72);
+  border: 1px solid rgba(212, 170, 92, 0.35);
+  font-family: var(--font-type);
+  font-size: 10px;
+  color: #EBC878;
+}
+
+.cmg-cig-swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.cmg-cig-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #f4e8d0;
+}
+
+.cmg-cig-swatch i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.cmg-cig-case {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(58, 38, 16, 0.45), rgba(28, 18, 8, 0.72)),
+    url('assets/brass-plate.jpg') center / cover no-repeat;
+  border: 2px solid rgba(242, 208, 132, 0.62);
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.72);
+}
+
+.cmg-cig-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(22, 14, 11, 0.88), rgba(14, 9, 7, 0.94));
+  border: 1px solid rgba(212, 170, 92, 0.28);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1.3, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cmg-cig-slot.is-selected {
+  border-color: #F5C968;
+  box-shadow: 0 0 12px rgba(245, 201, 104, 0.42);
+}
+
+.cmg-cig-slot.is-aligned {
+  border-color: rgba(34, 197, 94, 0.6);
+}
+
+.cmg-cig-slot.is-dragging {
+  z-index: 10;
+  cursor: grabbing;
+  border-color: #FCE09B;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.75);
+  transition: none;
+}
+
+.cmg-cig-slot-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(235, 200, 120, 0.65);
+  width: 14px;
+}
+
+.cmg-cig-body {
+  display: flex;
+  align-items: center;
+  height: 15px;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.cmg-cig-filter {
+  width: 28px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.cmg-cig-ring {
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(180deg, #FCE09B, #9A6E24);
+  flex-shrink: 0;
+}
+
+.cmg-cig-paper {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(180deg, #FAF6EE 0%, #E5DBC8 60%, #C5B79E 100%);
+}
+
+.cmg-cig-tip {
+  width: 5px;
+  height: 100%;
+  background: #4B382A;
+  flex-shrink: 0;
+}
+
+.cmg-cig-check {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4ade80;
+}
+
+/* 4. Латунный замок */
+.cmg-lock-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(28, 30, 34, 0.85), rgba(14, 15, 18, 0.94)),
+    url('assets/vault-steel.jpg') center / cover no-repeat;
+  border: 1.5px solid rgba(188, 194, 202, 0.42);
+}
+
+.cmg-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(12, 13, 16, 0.72);
+  border: 1px solid rgba(212, 170, 92, 0.25);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cmg-pin-row.is-warm {
+  border-color: rgba(234, 179, 8, 0.65);
+}
+
+.cmg-pin-row.is-aligned {
+  border-color: #22c55e;
+  background: rgba(20, 83, 45, 0.28);
+}
+
+.cmg-pin-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(244, 232, 208, 0.78);
+  min-width: 68px;
+}
+
+.cmg-pin-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmg-pin-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid rgba(218, 178, 104, 0.52);
+  background: linear-gradient(180deg, #3c2f22, #1d150e);
+  color: #F5D280;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cmg-pin-btn:active {
+  transform: scale(0.94);
+}
+
+.cmg-pin-dial {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #C89B46;
+  background: url('assets/brass-knurl.png') center / 135% no-repeat #2b2116;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-pin-needle {
+  position: absolute;
+  width: 2px;
+  height: 14px;
+  top: 2px;
+  left: 50%;
+  margin-left: -1px;
+  transform-origin: 50% 13px;
+  background: #FCE09B;
+  border-radius: 2px;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cmg-pin-status {
+  font-size: 12px;
+  font-weight: 700;
+  color: #F5E8CE;
+  z-index: 2;
+}
+
+.cmg-pin-hint {
+  font-family: var(--font-type);
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 58px;
+  text-align: right;
+  color: rgba(235, 200, 120, 0.72);
+}
+
+.cmg-pin-row.is-aligned .cmg-pin-hint {
+  color: #4ade80;
+}
+
+.cmg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(212, 170, 92, 0.24);
+  font-size: 11px;
+  color: rgba(244, 232, 208, 0.72);
+}
+
+.cmg-pass-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #F5C968;
+  background: linear-gradient(180deg, #6B4A14, #3E2808);
+  color: #FEF0C7;
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Анимация сгорания и замены карточки при проигрыше мини-игры */
+.card.is-burning {
+  animation: cardBurn 0.62s ease forwards;
+  z-index: 12;
+}
+
+@keyframes cardBurn {
+  0% { filter: brightness(1); transform: scale(1); }
+  30% {
+    filter: sepia(1) saturate(5) brightness(1.35);
+    transform: scale(1.05) rotate(1.5deg);
+    box-shadow: 0 0 26px rgba(239, 68, 68, 0.95);
+  }
+  70% {
+    filter: sepia(1) saturate(3) brightness(0.55) contrast(1.4);
+    transform: scale(0.92) rotate(-2deg);
+    opacity: 0.65;
+  }
+  100% {
+    filter: grayscale(1) brightness(0.2);
+    transform: scale(0.82);
+    opacity: 0.25;
+  }
+}
+
+.card.is-replaced-in {
+  animation: cardReplaceIn 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes cardReplaceIn {
+  0% { transform: scale(0.76) translateY(-10px); opacity: 0.2; filter: brightness(1.3); }
+  100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1); }
+}
+
+/* ==================== ОСОБЫЙ ДИЗАЙН НОЧНОЙ СМЕНЫ ==================== */
+body.is-night-shift {
+  --brass: #7FB3E8;
+  --brass-bright: #BFE0FF;
+  --brass-deep: #2B4E75;
+  --brass-glow: rgba(127, 179, 232, 0.48);
+  background:
+    radial-gradient(ellipse 85% 42% at 50% -4%, rgba(96, 165, 250, 0.22), transparent 64%),
+    radial-gradient(circle at 50% 50%, rgba(8, 14, 28, 0.22) 35%, rgba(4, 7, 14, 0.84) 100%),
+    url('assets/midnight-slate.jpg') center top / cover no-repeat #070C17 !important;
+}
+
+@media (min-width: 520px) {
+  body.is-night-shift .app-shell {
+    border-color: rgba(125, 196, 248, 0.34);
+    background:
+      radial-gradient(ellipse 90% 35% at 50% -5%, rgba(96, 165, 250, 0.2), transparent 65%),
+      url('assets/midnight-slate.jpg') center top / cover no-repeat #070C17;
+  }
+}
+
+body.is-night-shift .hud-header {
+  background:
+    radial-gradient(circle at 6px 6px, #A5D4FF 0 1.4px, #08101D 1.8px, transparent 2.3px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #A5D4FF 0 1.4px, #08101D 1.8px, transparent 2.3px),
+    radial-gradient(circle at 6px calc(100% - 6px), #A5D4FF 0 1.4px, #08101D 1.8px, transparent 2.3px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #A5D4FF 0 1.4px, #08101D 1.8px, transparent 2.3px),
+    linear-gradient(180deg, rgba(16, 28, 48, 0.94), rgba(8, 14, 26, 0.98)),
+    url('assets/midnight-slate.jpg') center / cover no-repeat;
+  border-color: rgba(125, 196, 248, 0.44);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), 0 0 16px rgba(56, 189, 248, 0.16);
+}
+
+body.is-night-shift .clue-panel {
+  background:
+    linear-gradient(180deg, rgba(226, 236, 248, 0.92), rgba(196, 212, 230, 0.94)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat;
+  border-color: rgba(100, 165, 230, 0.58);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78), 0 0 22px rgba(56, 189, 248, 0.14);
+}
+
+body.is-night-shift .clue-case-title {
+  color: #102A47;
+}
+
+body.is-night-shift .clue-meter-fill {
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+}
+
+body.is-night-shift .decision-dock,
+body.is-night-shift .bottom-bar {
+  background:
+    linear-gradient(180deg, rgba(18, 28, 46, 0.92), rgba(9, 15, 26, 0.96)),
+    url('assets/midnight-slate.jpg') center / cover no-repeat;
+  border-color: rgba(125, 196, 248, 0.36);
+}
+
+body.is-night-shift .btn-night.is-active {
+  border-color: #93C5FD;
+  box-shadow: 0 0 14px rgba(96, 165, 250, 0.42);
+}
+
+/* ==================== ВКЛАДКА «ЭКСПЕРТИЗЫ» В ИСПЫТАНИЯХ ==================== */
+.modal-tabs-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.forensic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.forensic-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 10px 9px;
+  border-radius: 8px;
+  text-align: left;
+  background:
+    linear-gradient(180deg, rgba(46, 33, 23, 0.88), rgba(22, 15, 10, 0.96)),
+    url('assets/leather-folio.jpg') center / cover no-repeat;
+  border: 1.4px solid rgba(212, 170, 92, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 178, 0.16),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  color: #F4E8D0;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-tactile), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.forensic-tile.is-wide {
+  grid-column: span 2;
+}
+
+.forensic-tile:hover {
+  border-color: rgba(242, 204, 122, 0.8);
+}
+
+.forensic-tile:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.forensic-tile-tag {
+  font-family: var(--font-type);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(200, 155, 70, 0.2);
+  border: 1px solid rgba(235, 200, 120, 0.42);
+  color: #F5C968;
+}
+
+.forensic-tile strong {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: #FAF0DC;
+  line-height: 1.2;
+}
+
+.forensic-tile span:last-child {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: rgba(235, 220, 194, 0.72);
+}
+
+/* ==================== КИНЕМАТОГРАФИЧНОЕ ОТКРЫТИЕ ДОСЬЕ С ПЕЧАТЬЮ ==================== */
+.cmg-intro-dossier {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.9) rotate(-2deg);
+  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.cmg-intro-dossier.is-show {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.cmg-intro-dossier.is-unfolding {
+  opacity: 0;
+  transform: scale(1.12) perspective(700px) rotateX(24deg);
+  transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cmg-dossier-cover {
+  width: 100%;
+  max-width: 310px;
+  padding: 22px 18px;
+  border-radius: 10px;
+  text-align: center;
+  background:
+    linear-gradient(175deg, rgba(242, 224, 188, 0.94), rgba(202, 174, 126, 0.96)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border: 2px solid #8A6228;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 4px rgba(102, 70, 28, 0.28);
+  color: #23160A;
+}
+
+.cmg-dossier-top-stamp {
+  display: inline-block;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #9A1E1E;
+  padding: 3px 8px;
+  border: 1.5px solid #9A1E1E;
+  border-radius: 3px;
+  transform: rotate(-1.5deg);
+  margin-bottom: 12px;
+}
+
+.cmg-dossier-seal {
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 4px auto 10px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+  animation: waxDrop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.cmg-dossier-cover-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: #1A1006;
+  margin-bottom: 4px;
+}
+
+.cmg-dossier-cover-sub {
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 600;
+  color: #5A4126;
+}
+
+/* Плавное появление стола экспертизы после раскрытия папки */
+.cmg-card {
+  opacity: 0;
+  transform: translateY(20px) scale(0.92) perspective(800px) rotateX(-8deg);
+  transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.cmg-card.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1) perspective(800px) rotateX(0deg);
+}
+
+.cmg-outcome-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(2.1) rotate(-14deg);
+  z-index: 30;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-family: var(--font-type);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.cmg-outcome-stamp.is-win {
+  color: #14532d;
+  background: rgba(238, 252, 240, 0.94);
+  border: 3px solid #16a34a;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+}
+
+.cmg-outcome-stamp.is-lose {
+  color: #7f1d1d;
+  background: rgba(254, 242, 242, 0.95);
+  border: 3px solid #dc2626;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+}
+
+.cmg-outcome-stamp.is-stamped {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1) rotate(-9deg);
+}
+
+.cmg-footer-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.cmg-pass-btn.is-muted {
+  background: rgba(34, 26, 20, 0.85);
+  border-color: rgba(212, 170, 92, 0.35);
+  color: rgba(244, 232, 208, 0.8);
+}
+
+/* ==================== 1. НАЙДИ УЛИКИ В КАДРЕ ==================== */
+.cmg-scene-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.cmg-scene-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-type);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px 3px 5px;
+  border-radius: 5px;
+  background: rgba(18, 13, 9, 0.82);
+  border: 1px solid rgba(218, 178, 102, 0.45);
+  color: #F4E4C4;
+  transition: all 0.2s ease;
+}
+
+.cmg-scene-chip-ico {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #EFE2C6;
+  padding: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-scene-chip-ico img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cmg-scene-chip.is-done {
+  background: rgba(22, 163, 74, 0.28);
+  border-color: #22c55e;
+  color: #bbf7d0;
+  text-decoration: line-through;
+}
+
+.cmg-scene-frame {
+  position: relative;
+  height: 204px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2.5px solid #C89B46;
+  background:
+    radial-gradient(circle at 50% 45%, var(--scene-tint, rgba(232, 206, 158, 0.82)), rgba(112, 82, 48, 0.88) 72%, rgba(36, 24, 14, 0.96)),
+    var(--scene-bg, url('assets/dossier-paper.jpg')) center / cover no-repeat;
+  box-shadow: inset 0 0 28px rgba(24, 14, 6, 0.72), 0 6px 16px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  cursor: none;
+}
+
+.cmg-scene-blinds {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-16deg, rgba(0, 0, 0, 0.16) 0 14px, transparent 14px 30px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cmg-loupe-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2.5px solid #EBC878;
+  box-shadow:
+    0 0 0 2px rgba(28, 18, 8, 0.75),
+    0 0 18px rgba(235, 200, 120, 0.45),
+    inset 0 0 16px rgba(255, 244, 210, 0.22);
+  pointer-events: none;
+  z-index: 7;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+
+.cmg-scene-grain {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(24, 14, 6, 0.06) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.cmg-scene-crosshair {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-type);
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(48, 28, 12, 0.65);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.cmg-scene-obj {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--obj-rot, 0deg)) scale(var(--obj-scale, 1));
+  width: 50px;
+  height: 50px;
+  padding: 5px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+  opacity: 0.84;
+  filter: sepia(0.85) contrast(1.15);
+  transition: transform 0.16s ease, border-color 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+}
+
+.cmg-scene-obj img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.cmg-scene-obj:hover {
+  opacity: 1;
+  filter: sepia(0.3) contrast(1.25);
+}
+
+.cmg-scene-obj.is-found {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.18);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+  opacity: 1;
+  filter: none;
+  z-index: 6;
+}
+
+.cmg-scene-obj.is-miss {
+  animation: cmgFailShake 0.35s ease;
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+.cmg-scene-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 70px at 50% 50%, transparent 0%, rgba(12, 8, 5, 0.58) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ==================== 2. КТО УБИЙЦА / ВОР? ==================== */
+.cmg-whodunit-fact {
+  padding: 9px 10px;
+  margin-bottom: 9px;
+  border-radius: 7px;
+  background:
+    linear-gradient(178deg, rgba(248, 238, 214, 0.94), rgba(222, 202, 162, 0.96)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border: 1.5px solid #9E7334;
+  color: #1D1309;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.cmg-whodunit-badge {
+  display: inline-block;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #9A1E1E;
+  color: #FFF4E4;
+  margin-bottom: 4px;
+}
+
+.cmg-whodunit-fact p {
+  font-size: 11.8px;
+  line-height: 1.38;
+  font-weight: 600;
+}
+
+.cmg-suspects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cmg-suspect-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  text-align: left;
+  background:
+    linear-gradient(180deg, rgba(44, 33, 24, 0.92), rgba(22, 16, 11, 0.96));
+  border: 1.4px solid rgba(212, 170, 92, 0.38);
+  color: #F4E8D0;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.cmg-suspect-card:active {
+  transform: scale(0.98);
+}
+
+.cmg-suspect-card.is-guilty-hit {
+  border-color: #22c55e;
+  background: rgba(20, 83, 45, 0.45);
+}
+
+.cmg-suspect-card.is-wrong-pick {
+  border-color: #ef4444;
+  background: rgba(127, 29, 29, 0.48);
+}
+
+.cmg-suspect-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, #EFE3C8, #D2BC92);
+  border: 1.5px solid #B68A44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-suspect-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cmg-suspect-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cmg-suspect-name {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: #F7DFA4;
+}
+
+.cmg-suspect-quote {
+  font-size: 11px;
+  line-height: 1.32;
+  color: rgba(244, 232, 208, 0.86);
+}
+
+/* ==================== 3. ПАЗЛ 3×2 «СОБЕРИ УЛИКУ» ==================== */
+.cmg-puzzle-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 8px;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(32, 23, 15, 0.88), rgba(16, 11, 7, 0.96)),
+    url('assets/wood-desk.jpg') center / cover no-repeat;
+  border: 1.5px solid rgba(212, 170, 92, 0.48);
+}
+
+.cmg-puzzle-tile {
+  position: relative;
+  height: 78px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1.5px solid rgba(168, 130, 72, 0.65);
+  background: #DFCFAF;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cmg-puzzle-tile.is-dragging {
+  cursor: grabbing;
+  z-index: 12;
+  border-color: #FCE09B;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.75);
+  transition: none;
+}
+
+.cmg-puzzle-tile.is-selected {
+  border-color: #F5C968;
+  transform: scale(1.04);
+  box-shadow: 0 0 14px rgba(245, 201, 104, 0.55);
+  z-index: 4;
+}
+
+.cmg-puzzle-tile.is-right {
+  border-color: #22c55e;
+  box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.55);
+}
+
+.cmg-tile-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('assets/parchment-paper.jpg');
+  background-size: 300% 200%;
+  opacity: 0.92;
+}
+
+.cmg-tile-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 200%;
+  transform: translate(var(--tx, 0%), var(--ty, 0%));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cmg-tile-art img {
+  width: 44%;
+  height: 74%;
+  object-fit: contain;
+  opacity: 0.88;
+  filter: sepia(0.5) contrast(1.1);
+}
+
+.cmg-tile-corner {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(88, 58, 24, 0.72);
+  pointer-events: none;
+}
+
+.cmg-tile-tag {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  font-family: var(--font-type);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #3B240E;
+  background: rgba(245, 232, 204, 0.72);
+  padding: 1px 4px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.cmg-tile-num {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(62, 40, 16, 0.65);
+  pointer-events: none;
+}
+
+.cmg-puzzle-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-family: var(--font-type);
+  font-size: 11px;
+  color: rgba(235, 200, 120, 0.85);
+}
+
+/* ==================== 4. ШИФР-АНАГРАММА (ПЕЧАТНАЯ МАШИНКА) ==================== */
+.cmg-ana-clue {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  background:
+    linear-gradient(178deg, rgba(248, 238, 214, 0.94), rgba(224, 204, 166, 0.96)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat;
+  border: 1.5px solid #9E7334;
+  color: #1D1309;
+}
+
+.cmg-ana-kicker {
+  font-family: var(--font-type);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #8A4D16;
+}
+
+.cmg-ana-clue strong {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.cmg-ana-slots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cmg-ana-slots.is-wrong {
+  animation: cmgFailShake 0.36s ease;
+}
+
+.cmg-ana-slot {
+  width: 40px;
+  height: 44px;
+  border-radius: 6px;
+  border: 1.5px dashed rgba(235, 200, 120, 0.45);
+  background: rgba(14, 10, 7, 0.72);
+  color: #FAF0DC;
+  font-family: var(--font-type);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cmg-ana-slot.is-filled {
+  border-style: solid;
+  border-color: #EBC878;
+  background: linear-gradient(180deg, #EFE3C8, #D5BE97);
+  color: #1A1107;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.cmg-ana-slots.is-solved .cmg-ana-slot {
+  border-color: #22c55e;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.cmg-ana-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(28, 25, 22, 0.92), rgba(14, 12, 10, 0.96)),
+    url('assets/vault-steel.jpg') center / cover no-repeat;
+  border: 1.5px solid rgba(180, 152, 98, 0.42);
+}
+
+.cmg-ana-key {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #D4A955;
+  background:
+    radial-gradient(circle at 35% 28%, #463A2E, #1A140F 72%);
+  color: #FCE8B8;
+  font-family: var(--font-type);
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.7),
+    inset 0 1px 2px rgba(255, 236, 188, 0.32);
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.16s ease;
+}
+
+.cmg-ana-key:active:not(:disabled) {
+  transform: translateY(2px) scale(0.94);
+}
+
+.cmg-ana-key.is-used {
+  opacity: 0.25;
+  transform: scale(0.9);
+  cursor: default;
+}
+
+.cmg-ana-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cmg-mini-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 170, 92, 0.35);
+  background: rgba(24, 18, 12, 0.8);
+  color: rgba(244, 232, 208, 0.85);
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.16s ease;
+}
+
+.cmg-mini-btn.is-gold {
+  border-color: #EBC878;
+  background: linear-gradient(180deg, rgba(118, 82, 24, 0.85), rgba(68, 44, 12, 0.92));
+  color: #FEF0C7;
+  font-weight: 600;
+}
+
+.cmg-mini-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ==================== ПОЛНЫЙ РЕДИЗАЙН МИНИ-ИГР (ANTI-AI-SLOP · ТАКТИЛЬНЫЙ ВИНТАЖ 1928) ==================== */
+
+/* Карточки мини-игр во вкладке «Экспертизы» — настоящие архивные карточки-разделители на пергаменте */
+.forensic-tile {
+  background:
+    linear-gradient(178deg, rgba(250, 241, 222, 0.94), rgba(226, 206, 170, 0.96)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat;
+  border: 1.5px solid #9A7238;
+  border-radius: 5px;
+  color: #1D1309;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 252, 244, 0.8),
+    inset 0 -2px 0 rgba(120, 84, 36, 0.25);
+}
+
+.forensic-tile:hover {
+  border-color: #EBC878;
+  transform: translateY(-1px);
+}
+
+.forensic-tile-tag {
+  background: rgba(154, 30, 30, 0.12);
+  border: 1px solid rgba(154, 30, 30, 0.55);
+  color: #8E1A1A;
+  letter-spacing: 0.12em;
+}
+
+.forensic-tile strong {
+  color: #1A1006;
+  font-size: 13.5px;
+}
+
+.forensic-tile span:last-child {
+  color: #54402A;
+  font-size: 10.5px;
+}
+
+/* Общий корпус мини-игры: прошитая кожаная папка + прикреплённый бумажный бланк заголовка */
+.cmg-card {
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(46, 30, 19, 0.84), rgba(22, 14, 9, 0.96)),
+    url('assets/leather-folio.jpg') center / cover no-repeat #1B110B;
+  border: 2px solid #B68940;
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 11, 6, 0.86),
+    inset 0 0 0 4.5px rgba(214, 174, 114, 0.22),
+    0 28px 68px rgba(0, 0, 0, 0.92);
+}
+
+.cmg-header {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(178deg, rgba(252, 244, 226, 0.94), rgba(226, 208, 172, 0.96)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat;
+  border: 1px solid #966F36;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.cmg-kicker {
+  color: #8C231D;
+  font-weight: 700;
+}
+
+.cmg-title {
+  color: #1A1107;
+  font-size: 15.5px;
+  line-height: 1.15;
+}
+
+.cmg-timer {
+  background:
+    linear-gradient(180deg, #F5E2B2 0%, #C69640 55%, #8D621B 100%);
+  border: 1.5px solid #4A300A;
+  color: #1A1004;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 236, 0.7), 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.cmg-timer.is-urgent {
+  background: linear-gradient(180deg, #DC2626, #881313);
+  border-color: #FCA5A5;
+  color: #FFF5F5;
+}
+
+.cmg-desc {
+  color: #EDE0C8;
+  font-size: 11.8px;
+  line-height: 1.42;
+}
+
+/* Подозреваемые в «Кто убийца / вор?» — настоящие картотечные бланки на пергаменте */
+.cmg-suspect-card {
+  background:
+    linear-gradient(178deg, rgba(250, 241, 222, 0.95), rgba(226, 208, 172, 0.96)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border: 1.5px solid #9A733A;
+  border-radius: 5px;
+  color: #1E140A;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.cmg-suspect-card:hover {
+  border-color: #EBC878;
+}
+
+.cmg-suspect-name {
+  color: #7D1B17;
+  font-size: 13.5px;
+}
+
+.cmg-suspect-quote {
+  color: #2D2114;
+  font-size: 11px;
+}
+
+.cmg-suspect-card.is-guilty-hit {
+  background: linear-gradient(180deg, #DCFCE7, #BBF7D0);
+  border-color: #16A34A;
+}
+
+.cmg-suspect-card.is-wrong-pick {
+  background: linear-gradient(180deg, #FEE2E2, #FECACA);
+  border-color: #DC2626;
+}
+
+/* Словарь шифров в УФ-дневнике — архивные полоски-карточки */
+.cmg-dict-btn {
+  background:
+    linear-gradient(178deg, rgba(250, 241, 222, 0.94), rgba(226, 206, 170, 0.96)),
+    url('assets/dossier-paper.jpg') center / cover no-repeat;
+  border: 1.4px solid #9A7238;
+  border-radius: 5px;
+  color: #1D1309;
+  font-weight: 600;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.4);
+}
+
+.cmg-dict-code {
+  background: #23170B;
+  border-color: #8A6228;
+  color: #F6D88C;
+}
+
+/* Портсигар — бархатный ложемент внутри латунного корпуса */
+.cmg-cig-slot {
+  background:
+    linear-gradient(180deg, rgba(74, 16, 22, 0.9), rgba(38, 8, 12, 0.96)),
+    url('assets/crimson-velvet.jpg') center / cover no-repeat;
+  border: 1px solid rgba(235, 200, 120, 0.4);
+}
+
+/* ==================== 8. ДАКТИЛОСКОПИЯ (ОТПЕЧАТОК ПАЛЬЦА) ==================== */
+.cmg-fp-lab {
+  padding: 10px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(46, 50, 56, 0.88), rgba(24, 26, 30, 0.96)),
+    url('assets/pewter-steel.jpg') center / cover no-repeat;
+  border: 1.5px solid rgba(182, 188, 196, 0.5);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.72);
+  margin-bottom: 10px;
+}
+
+.cmg-fp-slide {
+  position: relative;
+  height: 128px;
+  border-radius: 4px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(236, 244, 248, 0.92), rgba(196, 210, 218, 0.88));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 0 18px rgba(24, 34, 42, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-fp-specimen {
+  width: 82px;
+  height: 102px;
+  color: #1B1510;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.cmg-fp-specimen svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cmg-fp-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.cmg-fp-slide-label {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  font-family: var(--font-type);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(245, 236, 216, 0.9);
+  color: #2A1D0F;
+  border: 1px solid #96723B;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.cmg-fp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.cmg-fp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 5px;
+  border-radius: 5px;
+  background:
+    linear-gradient(178deg, rgba(250, 241, 222, 0.95), rgba(226, 206, 170, 0.96)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border: 1.5px solid #9A7238;
+  color: #1D1309;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, border-color 0.16s ease;
+}
+
+.cmg-fp-card:active {
+  transform: scale(0.96);
+}
+
+.cmg-fp-card.is-correct {
+  background: #DCFCE7;
+  border-color: #16A34A;
+}
+
+.cmg-fp-card.is-wrong {
+  background: #FEE2E2;
+  border-color: #DC2626;
+}
+
+.cmg-fp-thumb {
+  width: 44px;
+  height: 54px;
+  color: #241910;
+}
+
+.cmg-fp-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cmg-fp-name {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  color: #1A1006;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cmg-fp-type {
+  font-family: var(--font-type);
+  font-size: 8.5px;
+  color: #6B5032;
+}
+
+/* ==================== 9. РАДИОПЕРЕХВАТ (БАКЕЛИТОВЫЙ ОСЦИЛЛОГРАФ) ==================== */
+.cmg-radio-chassis {
+  padding: 11px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 7px 7px, #C8A258 0 1.6px, #101215 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #C8A258 0 1.6px, #101215 2px, transparent 2.5px),
+    radial-gradient(circle at 7px calc(100% - 7px), #C8A258 0 1.6px, #101215 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #C8A258 0 1.6px, #101215 2px, transparent 2.5px),
+    linear-gradient(180deg, rgba(36, 38, 42, 0.9), rgba(16, 17, 20, 0.96)),
+    url('assets/vault-steel.jpg') center / cover no-repeat;
+  border: 2px solid #967844;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.8), 0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+.cmg-radio-screen {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2.5px solid #594626;
+  background: #0B120C;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+}
+
+.cmg-radio-screen canvas {
+  display: block;
+  width: 100%;
+  height: 86px;
+}
+
+.cmg-radio-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: #141A12;
+  border-top: 1px solid rgba(130, 190, 120, 0.25);
+  font-family: var(--font-type);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #F5C968;
+}
+
+.cmg-radio-status {
+  color: #D98A4E;
+}
+
+.cmg-radio-status.is-locked {
+  color: #6EE7B7;
+}
+
+.cmg-radio-scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 4px 2px;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  color: rgba(235, 200, 120, 0.72);
+}
+
+.cmg-radio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0A0B0D, #25282E);
+  border: 1px solid #9A773B;
+  outline: none;
+  margin: 6px 0 11px;
+}
+
+.cmg-radio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: url('assets/brass-knurl.png') center / 135% no-repeat #C89B46;
+  border: 2px solid #FCE09B;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+}
+
+.cmg-radio-lock-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1.5px solid #6E5A38;
+  background: linear-gradient(180deg, #2D2720, #1A1612);
+  color: rgba(244, 232, 208, 0.45);
+  font-family: var(--font-type);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: default;
+  transition: all 0.2s ease;
+}
+
+.cmg-radio-lock-btn.is-ready {
+  border-color: #6EE7B7;
+  background: linear-gradient(180deg, #1E7A4C, #114D2E);
+  color: #ECFDF5;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+
+/* ==================== 10. ФАЛЬШИВКА (СВЕРКА БЛАНКОВ НА СУКНЕ) ==================== */
+.cmg-forgery-desk {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 9px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(14, 58, 36, 0.65), rgba(8, 32, 20, 0.85)),
+    url('assets/emerald-felt.jpg') center / cover no-repeat;
+  border: 1.8px solid #C69C4E;
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.65);
+}
+
+.cmg-doc-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 7px;
+  border-radius: 4px;
+  background:
+    linear-gradient(178deg, rgba(252, 244, 224, 0.96), rgba(226, 208, 172, 0.97)),
+    url('assets/parchment-paper.jpg') center / cover no-repeat;
+  border: 1px solid #916B34;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  color: #1D1309;
+}
+
+.cmg-doc-head {
+  text-align: center;
+  font-family: var(--font-type);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 4px;
+  border-bottom: 1.5px double #8A6228;
+  color: #1B5E38;
+}
+
+.cmg-doc-head.is-suspect {
+  color: #9A1E1E;
+}
+
+.cmg-doc-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: 4px;
+  border: 1px dashed rgba(138, 98, 40, 0.45);
+  background: rgba(255, 252, 244, 0.45);
+  color: #1D1309;
+  width: 100%;
+}
+
+.cmg-doc-field.is-clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.cmg-doc-field.is-clickable:hover {
+  background: rgba(245, 210, 128, 0.45);
+  border-color: #9A1E1E;
+  border-style: solid;
+}
+
+.cmg-doc-field.is-clickable:active {
+  transform: scale(0.96);
+}
+
+.cmg-doc-field.is-caught {
+  background: #DCFCE7;
+  border: 1.5px solid #16A34A;
+}
+
+.cmg-doc-field.is-wrong {
+  background: #FEE2E2;
+  border: 1.5px solid #DC2626;
+}
+
+.cmg-doc-lbl {
+  font-family: var(--font-type);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: #6B5032;
+}
+
+.cmg-doc-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1A1006;
+}
+
+.cmg-doc-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmg-doc-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

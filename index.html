@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2B45A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M20 20l-4.6-4.6'/%3E%3C/svg%3E">
+  <title>УЛИКА ДНЯ — Красная нить Синдиката</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=PT+Serif:wght@700&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="noir-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Верхняя панель HUD -->
+    <header class="hud-header">
+      <div class="hud-left">
+        <button id="hud-case-num" type="button" class="case-badge" title="Удостоверение и режимы">ДЕЛО #1</button>
+        <span class="timer-pill" aria-label="Время расследования">
+          <span class="icon-inline" data-icon="clock"></span>
+          <span id="hud-timer" class="tabular-nums">00:00</span>
+        </span>
+      </div>
+
+      <div class="hud-right">
+        <div id="hud-lives" class="lives-group" aria-label="Репутация"></div>
+        <button id="btn-leaderboard" type="button" class="icon-btn" aria-label="Таблица лидеров" title="Лидерборд">
+          <span class="icon-svg" data-icon="trophy"></span>
+        </button>
+        <button id="btn-career" type="button" class="icon-btn" aria-label="Удостоверение и друзья" title="Карьера и друзья">
+          <span class="icon-svg" data-icon="dossier"></span>
+        </button>
+        <button id="btn-archive" type="button" class="icon-btn" aria-label="Архив дел" title="Архив дел">
+          <span class="icon-svg" data-icon="archive"></span>
+        </button>
+        <button id="btn-settings" type="button" class="icon-btn" aria-label="Настройки кабинета" title="Настройки">
+          <span class="icon-svg" data-icon="settings"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Баннер активной дуэли (вызов от друга) -->
+    <div id="duel-banner" class="duel-banner" hidden>
+      <span class="icon-inline" data-icon="swords"></span>
+      <span id="duel-banner-text" class="duel-banner-text">Вызов от напарника</span>
+      <button id="btn-duel-cancel" type="button" class="duel-cancel-btn" aria-label="Сбросить вызов">×</button>
+    </div>
+
+    <!-- Бумажный бланк показаний с металлическим зажимом -->
+    <section id="clue-panel" class="clue-panel" aria-live="polite">
+      <span class="binder-clip" data-icon="binderClip" aria-hidden="true"></span>
+      <div class="clue-case-row">
+        <span id="clue-case-title" class="clue-case-title">Загрузка дела...</span>
+        <div class="clue-pills-right">
+          <button id="btn-hardcore" type="button" class="hardcore-pill" title="Секретный протокол: сложнее улики, 2 жизни, +40% рейтинга">
+            <span class="icon-mini" data-icon="flame"></span>
+            <span id="hardcore-pill-text">ОБЫЧН.</span>
+          </button>
+          <span id="clue-combo-pill" class="clue-combo-pill tabular-nums" hidden>×2</span>
+        </div>
+      </div>
+      <div class="clue-panel-top">
+        <span class="clue-tag-wrap">
+          <span class="clue-live-dot" aria-hidden="true"></span>
+          <span id="clue-tag" class="clue-tag">УЛИКА</span>
+        </span>
+        <span id="clue-progress" class="clue-progress tabular-nums">1/16 · УЛИК 0/7</span>
+      </div>
+      <p id="clue-text" class="clue-text">Загрузка материалов дела...</p>
+      <div id="mastermind-traits-bar" class="mastermind-traits-bar" hidden></div>
+      <div class="clue-meter-track" aria-hidden="true">
+        <div id="clue-meter-fill" class="clue-meter-fill"></div>
+      </div>
+    </section>
+
+    <!-- Следственный стол 4x4 + слой карандашных связей -->
+    <main class="board-stage">
+      <div class="board-mat" id="board-mat">
+        <div id="board-grid" class="board-grid" aria-label="Поле дедукции 4 на 4"></div>
+        <svg id="thread-overlay" class="thread-overlay" aria-hidden="true"></svg>
+      </div>
+    </main>
+
+    <!-- Прошитая кожаная панель вердикта / Ордера на арест -->
+    <section id="decision-dock" class="decision-dock">
+      <div id="selected-card-label" class="selected-label">Выбери закрытую карточку для проверки</div>
+      <div id="decision-buttons" class="decision-buttons">
+        <button id="btn-clean" type="button" class="btn-3d btn-clean" disabled>
+          <span class="btn-icon" data-icon="clean"></span>
+          <span>ЧИСТ</span>
+        </button>
+        <button id="btn-evidence" type="button" class="btn-3d btn-evidence" disabled>
+          <span class="btn-icon" data-icon="evidence"></span>
+          <span>УЛИКА</span>
+        </button>
+      </div>
+      <div id="arrest-actions" class="arrest-actions" hidden>
+        <button id="btn-arrest" type="button" class="btn-3d btn-arrest" disabled>
+          <span class="btn-icon" data-icon="warrant"></span>
+          <span>ВЫПИСАТЬ ОРДЕР НА АРЕСТ</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Нижняя кожаная панель: Лаборатория, Сейф (мини-игра), Ночная смена, Ателье (Stars) -->
+    <footer class="bottom-bar bottom-bar-4">
+      <button id="btn-hint" type="button" class="btn-3d btn-lab">
+        <span id="btn-hint-icon" class="btn-icon" data-icon="magnifier"></span>
+        <span id="btn-hint-text">Лаб. 2/2</span>
+      </button>
+      <button id="btn-safe" type="button" class="btn-3d btn-safe" title="Мини-игра: взлом сейфа дня">
+        <span class="btn-icon" data-icon="safe"></span>
+        <span id="btn-safe-text">Сейф</span>
+        <span id="safe-notify-dot" class="notify-dot" hidden></span>
+      </button>
+      <button id="btn-night" type="button" class="btn-3d btn-night">
+        <span class="btn-icon" data-icon="moon"></span>
+        <span id="btn-night-text">Ночь</span>
+      </button>
+      <button id="btn-shop" type="button" class="btn-3d btn-vip" title="Ателье стилей и Telegram Stars">
+        <span class="btn-icon" data-icon="palette"></span>
+        <span id="btn-shop-text">Ателье</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Тост-уведомление -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Модальное окно: Дело раскрыто -->
+  <dialog id="win-modal" class="noir-modal modal-win" closedby="any" aria-labelledby="win-case-num">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span id="win-case-subtitle" class="modal-kicker">РАССЛЕДОВАНИЕ ЗАВЕРШЕНО</span>
+        <h1 id="win-case-num" class="modal-title">ДЕЛО РАСКРЫТО</h1>
+      </div>
+      <img class="win-wax-seal-img" src="assets/wax-seal-red.png" alt="" aria-hidden="true">
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="dossier-sheet win-culprit-card">
+      <span class="dossier-clip" data-icon="paperclip" aria-hidden="true"></span>
+      <div id="win-culprit-art" class="win-culprit-art"></div>
+      <div class="win-culprit-info">
+        <span class="win-culprit-stamp">АРЕСТОВАН</span>
+        <strong id="win-culprit-name" class="win-culprit-name">Дипломат</strong>
+        <span id="win-culprit-role" class="win-culprit-role">Организатор преступления</span>
+      </div>
+    </div>
+
+    <div class="win-stats win-stats-4">
+      <div class="stat-box">
+        <span class="stat-label">ВРЕМЯ</span>
+        <span id="win-time" class="stat-value tabular-nums">00:00</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">РЕЙТИНГ</span>
+        <span id="win-rating" class="stat-value tabular-nums accent-brass">+0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">ОЗАРЕНИЕ</span>
+        <span id="win-combo" class="stat-value tabular-nums">×1</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">ОПЫТ</span>
+        <span id="win-xp" class="stat-value tabular-nums">+100</span>
+      </div>
+    </div>
+
+    <div id="win-promo-banner" class="win-promo-banner" hidden></div>
+
+    <div class="next-case-countdown">
+      <span class="icon-inline" data-icon="clock"></span>
+      <span id="win-next-countdown" class="tabular-nums">Новое дело через --:--:--</span>
+    </div>
+
+    <div class="minimap-wrap">
+      <span class="minimap-caption">КАРТА УЛИК 4×4 · ЗОЛОТО — ГЛАВАРЬ</span>
+      <div id="win-minimap" class="win-minimap"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="btn-challenge-friend" type="button" class="btn-3d btn-amber" autofocus>
+        <span class="btn-icon" data-icon="swords"></span>
+        <span>Бросить вызов другу</span>
+      </button>
+      <div class="modal-actions-row">
+        <button id="btn-next-night" type="button" class="btn-3d btn-ghost">
+          <span class="btn-icon" data-icon="moon"></span>
+          <span id="btn-next-night-text">Ночная смена</span>
+        </button>
+        <button id="btn-share" type="button" class="btn-3d btn-ghost">
+          <span class="btn-icon" data-icon="share"></span>
+          <span>Отчёт</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Таблица лидеров -->
+  <dialog id="leaderboard-modal" class="noir-modal modal-leaderboard" closedby="any" aria-labelledby="lb-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">СИНДИКАТ · РЕЙТИНГ</span>
+        <h1 id="lb-title" class="modal-title">ТАБЛИЦА ЛИДЕРОВ</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="modal-tabs" role="tablist">
+      <button id="lb-tab-alltime" type="button" class="tab-btn is-active" role="tab" aria-selected="true">Общий рейтинг</button>
+      <button id="lb-tab-daily" type="button" class="tab-btn" role="tab" aria-selected="false">Дело дня</button>
+    </div>
+
+    <p id="lb-formula-note" class="modal-note">
+      Ветераны с 1-го дня копят базу (+100/день + серия), но быстрое и безошибочное решение даёт до +210 очков и позволяет обогнать топ!
+    </p>
+
+    <div id="lb-list" class="lb-list"></div>
+
+    <div class="modal-actions modal-actions-row">
+      <button id="btn-lb-customize" type="button" class="btn-3d btn-amber">
+        <span class="btn-icon" data-icon="palette"></span>
+        <span>Стиль профиля</span>
+      </button>
+      <button id="btn-lb-invite" type="button" class="btn-3d btn-ghost">
+        <span class="btn-icon" data-icon="users"></span>
+        <span>Позвать друга</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Мини-игры («Взлом сейфа» + «Блиц-допрос») -->
+  <dialog id="safe-modal" class="noir-modal modal-safe" closedby="any" aria-labelledby="safe-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">ЕЖЕДНЕВНЫЕ ИСПЫТАНИЯ</span>
+        <h1 id="safe-title" class="modal-title">ТАЙНИК И ДОПРОС</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="modal-tabs modal-tabs-3" role="tablist">
+      <button id="mini-tab-safe" type="button" class="tab-btn is-active" role="tab">Сейф</button>
+      <button id="mini-tab-blitz" type="button" class="tab-btn" role="tab">Допрос</button>
+      <button id="mini-tab-forensic" type="button" class="tab-btn" role="tab">Экспертизы</button>
+    </div>
+
+    <!-- Вкладка 1: Взлом сейфа -->
+    <div id="mini-panel-safe">
+      <p id="safe-desc" class="modal-desc">
+        Подбери 4 разные цифры кода за 6 попыток. Награда: <strong>+1 Жетон Интуиции</strong> и <strong>+50 XP</strong>.
+      </p>
+
+      <div class="safe-vault-box">
+        <div class="safe-status-row">
+          <span id="safe-attempts-label" class="tabular-nums">ПОПЫТОК: 6/6</span>
+          <span class="safe-legend-inline">
+            <span class="lamp-dot is-exact"></span> на месте
+            <span class="lamp-dot is-misplaced"></span> в др. ячейке
+            <span class="lamp-dot is-absent"></span> нет
+          </span>
+        </div>
+
+        <div id="safe-dials" class="safe-dials"></div>
+        <div id="safe-digit-tracker" class="safe-digit-tracker" aria-label="Статус цифр от 0 до 9"></div>
+
+        <div id="safe-history" class="safe-history"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-safe-submit" type="button" class="btn-3d btn-amber">
+          <span class="btn-icon" data-icon="unlock"></span>
+          <span>Проверить шифр</span>
+        </button>
+        <button id="btn-safe-retry-ad" type="button" class="btn-3d btn-ghost" hidden>
+          <span class="btn-icon" data-icon="play"></span>
+          <span>Ещё попытка (Реклама)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Вкладка 2: Блиц-допрос 30 сек -->
+    <div id="mini-panel-blitz" hidden>
+      <p class="modal-desc">
+        Ответь верно минимум на 4 из 5 логических улик за 30 секунд. Награда: <strong>+1 Жетон Интуиции</strong> и <strong>+45 XP</strong> (5/5 — ещё <strong>+1 Щит серии</strong>!).
+      </p>
+
+      <div class="blitz-box">
+        <div class="safe-status-row">
+          <span id="blitz-progress" class="tabular-nums">ВОПРОС: 0/5</span>
+          <span id="blitz-timer" class="blitz-timer tabular-nums">00:30</span>
+        </div>
+        <p id="blitz-question" class="blitz-question">Нажми «Начать допрос», чтобы запустить 30-секундный таймер!</p>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-blitz-start" type="button" class="btn-3d btn-amber">
+          <span class="btn-icon" data-icon="flame"></span>
+          <span>Начать допрос (30 сек)</span>
+        </button>
+        <div id="blitz-answer-row" class="modal-actions-row" hidden>
+          <button id="btn-blitz-true" type="button" class="btn-3d btn-clean">ИСТИНА</button>
+          <button id="btn-blitz-false" type="button" class="btn-3d btn-evidence">ЛОЖЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Вкладка 3: Полевые экспертизы (7 детективных мини-игр) -->
+    <div id="mini-panel-forensic" hidden>
+      <p id="forensic-desc" class="modal-desc">
+        Пройди любую криминалистическую мини-игру дня. Первая победа за день даёт <strong>+1 Жетон Интуиции</strong> и <strong>+50 XP</strong>!
+      </p>
+      <div id="forensic-grid" class="forensic-grid">
+        <button type="button" class="forensic-tile" data-cmg="crime_scene">
+          <span class="forensic-tile-tag">КАДР</span>
+          <strong>Улики в кадре</strong>
+          <span>Найди 3 вещдока на фото с лупой</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="whodunit">
+          <span class="forensic-tile-tag">ДОПРОС</span>
+          <strong>Кто убийца / вор?</strong>
+          <span>Вычисли лжеца по алиби и улике</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="torn_puzzle">
+          <span class="forensic-tile-tag">ПАЗЛ</span>
+          <strong>Собери улику</strong>
+          <span>Сложи разорванное фото 3×2</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="anagram">
+          <span class="forensic-tile-tag">ШИФР</span>
+          <strong>Анаграмма</strong>
+          <span>Собери слово на печатной машинке</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="film">
+          <span class="forensic-tile-tag">ПЛЁНКА</span>
+          <strong>35мм негатив</strong>
+          <span>Просвети 3 метки в фотолаборатории</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="uv_diary">
+          <span class="forensic-tile-tag">УФ-КОД</span>
+          <strong>УФ-дневник</strong>
+          <span>Найди цифры и сверь со словарём</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="fingerprint">
+          <span class="forensic-tile-tag">СЛЕД</span>
+          <strong>Отпечаток</strong>
+          <span>Сотри пыль и найди совпадение</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="radio_tap">
+          <span class="forensic-tile-tag">ЭФИР</span>
+          <strong>Радиоперехват</strong>
+          <span>Поймай волну на осциллографе</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="forgery">
+          <span class="forensic-tile-tag">ПОДЛОГ</span>
+          <strong>Фальшивка</strong>
+          <span>Найди подделку на бланке</span>
+        </button>
+        <button type="button" class="forensic-tile" data-cmg="cigarette_case">
+          <span class="forensic-tile-tag">ASMR</span>
+          <strong>Портсигар</strong>
+          <span>Уложи сигареты по схеме</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Ателье стилей и Лавка Telegram Stars -->
+  <dialog id="shop-modal" class="noir-modal modal-shop" closedby="any" aria-labelledby="shop-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">АТЕЛЬЕ · TELEGRAM STARS</span>
+        <h1 id="shop-title" class="modal-title">СТИЛИ И ЛАВКА</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="modal-tabs modal-tabs-4" role="tablist">
+      <button id="shop-tab-themes" type="button" class="tab-btn is-active" role="tab">Столы</button>
+      <button id="shop-tab-threads" type="button" class="tab-btn" role="tab">Нити</button>
+      <button id="shop-tab-frames" type="button" class="tab-btn" role="tab">Профиль</button>
+      <button id="shop-tab-packs" type="button" class="tab-btn" role="tab">Наборы</button>
+    </div>
+
+    <div id="shop-content" class="shop-list"></div>
+    <p id="shop-status-note" class="modal-footnote"></p>
+  </dialog>
+
+  <!-- Модальное окно: Удостоверение детектива (Карьера, рефералы, медали) -->
+  <dialog id="career-modal" class="noir-modal modal-career" closedby="any" aria-labelledby="career-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">УДОСТОВЕРЕНИЕ СЫЩИКА</span>
+        <h1 id="career-title" class="modal-title">СТАЖЁР</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="career-xp-box">
+      <div class="career-xp-top">
+        <span id="career-xp-label" class="tabular-nums">0 XP</span>
+        <span id="career-next-rank" class="career-next-rank">След. звание: Сыщик</span>
+      </div>
+      <div class="career-xp-track">
+        <div id="career-xp-fill" class="career-xp-fill"></div>
+      </div>
+    </div>
+
+    <div class="win-stats win-stats-4">
+      <div class="stat-box">
+        <span class="stat-label">РЕЙТИНГ</span>
+        <span id="career-rating" class="stat-value tabular-nums accent-brass">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">СЕРИЯ</span>
+        <span id="career-streak" class="stat-value tabular-nums">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">ИНТУИЦИЯ</span>
+        <span id="career-tokens" class="stat-value tabular-nums">1</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">ЩИТЫ</span>
+        <span id="career-shields" class="stat-value tabular-nums">0</span>
+      </div>
+    </div>
+
+    <div class="career-forensic-strip">
+      <div class="career-forensic-left">
+        <span class="icon-inline accent-amber" data-icon="magnifier"></span>
+        <span class="career-forensic-label">Полевые экспертизы (мини-игры)</span>
+      </div>
+      <span id="career-minigames" class="career-forensic-val tabular-nums">0</span>
+    </div>
+
+    <!-- Реферальная программа -->
+    <div class="referral-card">
+      <span class="referral-pin" aria-hidden="true"></span>
+      <div class="referral-card-top">
+        <div class="referral-card-title">
+          <span class="icon-inline" data-icon="users"></span>
+          <strong>Агентурная сеть (Друзья: <span id="career-refs-count" class="tabular-nums">0</span>)</strong>
+        </div>
+        <button id="btn-invite-friend" type="button" class="btn-3d btn-amber btn-compact">Пригласить</button>
+      </div>
+      <p class="referral-card-desc">
+        За каждого друга: <strong>+150 XP, +1 Щит серии, +2 Интуиции</strong>. За 3 друзей — рамка «Глава Агентства»!
+      </p>
+    </div>
+
+    <div class="career-section-title">НАГРАДЫ И МЕДАЛИ</div>
+    <div id="career-medals" class="medals-grid"></div>
+
+    <div class="modal-actions modal-actions-row">
+      <button id="btn-career-daily" type="button" class="btn-3d btn-ghost">Дело дня</button>
+      <button id="btn-career-night" type="button" class="btn-3d btn-amber">Ночная смена</button>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Настройки кабинета -->
+  <dialog id="settings-modal" class="noir-modal modal-settings" closedby="any" aria-labelledby="settings-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">ПУЛЬТ ДЕТЕКТИВА</span>
+        <h1 id="settings-title" class="modal-title">НАСТРОЙКИ</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <div class="setting-row-left">
+          <span class="setting-icon" data-icon="soundOn"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Звуки кабинета</strong>
+            <span class="setting-sub">Печатная машинка, штампы и сейф</span>
+          </div>
+        </div>
+        <button id="setting-sound" type="button" class="brass-switch is-on" role="switch" aria-checked="true" aria-label="Звуки кабинета">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-left">
+          <span class="setting-icon" data-icon="vibrate"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Тактильный отклик</strong>
+            <span class="setting-sub">Вибрация при проверке улик</span>
+          </div>
+        </div>
+        <button id="setting-haptics" type="button" class="brass-switch is-on" role="switch" aria-checked="true" aria-label="Тактильный отклик">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-left">
+          <span class="setting-icon" data-icon="sparkles"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Свет лампы и искры</strong>
+            <span class="setting-sub">Пылинки в воздухе и вспышки дедукции</span>
+          </div>
+        </div>
+        <button id="setting-particles" type="button" class="brass-switch is-on" role="switch" aria-checked="true" aria-label="Свет лампы и искры">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-left">
+          <span class="setting-icon" data-icon="bell"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Уведомления Telegram</strong>
+            <span class="setting-sub">Напоминать о новом деле дня</span>
+          </div>
+        </div>
+        <button id="setting-notify" type="button" class="brass-switch is-on" role="switch" aria-checked="true" aria-label="Уведомления Telegram">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-left">
+          <span class="setting-icon is-danger" data-icon="flame"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Секретный протокол</strong>
+            <span class="setting-sub">Хардкор: 2 жизни, сложнее улики, +40% очков</span>
+          </div>
+        </div>
+        <button id="setting-hardcore" type="button" class="brass-switch" role="switch" aria-checked="false" aria-label="Секретный протокол">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-actions modal-actions-row">
+      <button id="btn-settings-shop" type="button" class="btn-3d btn-amber">
+        <span class="btn-icon" data-icon="palette"></span>
+        <span>Ателье стилей</span>
+      </button>
+      <button id="btn-settings-restart" type="button" class="btn-3d btn-ghost">
+        <span class="btn-icon" data-icon="refresh"></span>
+        <span>Сбросить дело</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Поражение -->
+  <dialog id="lose-modal" class="noir-modal modal-lose" closedby="none" aria-labelledby="lose-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker is-danger">ПРОВЕРКА ПРОВАЛЕНА</span>
+        <h1 id="lose-title" class="modal-title is-danger">РЕПУТАЦИЯ ПОТЕРЯНА</h1>
+      </div>
+      <span class="lose-stamp-pill" aria-hidden="true">ОТСТРАНЁН</span>
+    </div>
+
+    <div class="dossier-sheet lose-report-card">
+      <div class="lose-badge-emblem" data-icon="brokenBadge" aria-hidden="true"></div>
+      <div class="lose-report-copy">
+        <p id="lose-desc" class="lose-report-text">
+          Все жетоны репутации утрачены. Восстанови 1 жетон через лабораторию или начни расследование заново.
+        </p>
+        <div class="lose-metrics">
+          <span class="lose-metric">ОТКРЫТО: <strong id="lose-revealed" class="tabular-nums">0/16</strong></span>
+          <span class="lose-metric">ВРЕМЯ: <strong id="lose-time" class="tabular-nums">00:00</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="btn-restore-life" type="button" class="btn-3d btn-amber" autofocus>
+        <span class="btn-icon" data-icon="play"></span>
+        <span id="btn-restore-life-text">Восстановить жетон (1/1)</span>
+      </button>
+      <button id="btn-restart" type="button" class="btn-3d btn-ghost">
+        <span class="btn-icon" data-icon="refresh"></span>
+        <span>Начать заново</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Модальное окно: Архив дел и Кампания Синдиката -->
+  <dialog id="archive-modal" class="noir-modal modal-archive" closedby="any" aria-labelledby="archive-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">КАРТОТЕКА И СПЕЦДЕЛА</span>
+        <h1 id="archive-title" class="modal-title">АРХИВ И КАМПАНИЯ</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="modal-tabs" role="tablist">
+      <button id="arch-tab-campaign" type="button" class="tab-btn is-active" role="tab">Кампания (10)</button>
+      <button id="arch-tab-daily" type="button" class="tab-btn" role="tab">Архив дней</button>
+    </div>
+
+    <div id="archive-unlock-box" class="archive-unlock-box" hidden>
+      <div class="archive-unlock-text">
+        Открой доступ ко всем прошлым делам архива навсегда.
+      </div>
+      <button id="btn-unlock-archive" type="button" class="btn-3d btn-amber">
+        <span class="btn-icon" data-icon="star"></span>
+        <span>Открыть архив · 50 Stars</span>
+      </button>
+    </div>
+
+    <div id="archive-list" class="archive-list"></div>
+  </dialog>
+
+  <!-- Модальное окно: Имитация рекламы Adsgram (локальный режим) -->
+  <dialog id="ad-modal" class="noir-modal modal-ad" closedby="none" aria-labelledby="ad-modal-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">ЛАБОРАТОРИЯ · ЭКСПЕРТИЗА</span>
+        <h1 id="ad-modal-title" class="modal-title">ADSGRAM · СПОНСОР</h1>
+      </div>
+      <span id="ad-countdown" class="ad-countdown tabular-nums">2</span>
+    </div>
+    <div class="dossier-sheet ad-slip">
+      <span class="ad-clamp ad-clamp-l" aria-hidden="true"></span>
+      <span class="ad-clamp ad-clamp-r" aria-hidden="true"></span>
+      <p id="ad-modal-reason" class="ad-slip-text">Подсказка лаборатории</p>
+      <div class="ad-gauge-housing">
+        <div class="ad-progress-track">
+          <div id="ad-progress-fill" class="ad-progress-fill"></div>
+          <div class="ad-gauge-ticks" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <p class="modal-footnote">Локальный тестовый режим рекламного блока</p>
+  </dialog>
+
+  <!-- Модальное окно: Подтверждение Telegram Stars (режим разработки) -->
+  <dialog id="stars-modal" class="noir-modal modal-stars" closedby="any" aria-labelledby="stars-modal-title">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <span class="modal-kicker">КВИТАНЦИЯ TELEGRAM</span>
+        <h1 id="stars-modal-title" class="modal-title">TELEGRAM STARS</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="modal-close-btn" aria-label="Закрыть">
+          <span class="icon-svg" data-icon="close"></span>
+        </button>
+      </form>
+    </div>
+    <div class="dossier-sheet stars-receipt">
+      <p id="stars-modal-desc" class="stars-receipt-desc"></p>
+      <div class="stars-price-row">
+        <span class="icon-inline accent-amber" data-icon="star"></span>
+        <span id="stars-modal-price" class="stars-price-value tabular-nums">50 Stars</span>
+      </div>
+    </div>
+    <form method="dialog" class="modal-actions">
+      <button type="submit" value="confirm" class="btn-3d btn-amber" autofocus>Оплатить (тест)</button>
+      <button type="submit" value="cancel" class="btn-3d btn-ghost">Отмена</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
