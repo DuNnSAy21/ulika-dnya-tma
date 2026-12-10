@@ -109,12 +109,15 @@ export function launchCardMinigame({
   overlay.setAttribute('aria-modal', 'true');
 
   let timerId = null;
+  let timerStarted = false;
   let finished = false;
+  const cleanupCallbacks = [];
   const maxTime = meta.time;
   let timeLeft = maxTime;
 
   const cleanup = () => {
     if (timerId) clearInterval(timerId);
+    cleanupCallbacks.forEach((fn) => { try { fn(); } catch {} });
     overlay.classList.remove('is-open');
     overlay.classList.add('is-closing');
     setTimeout(() => overlay.remove(), 340);
@@ -205,7 +208,7 @@ export function launchCardMinigame({
           <h2 class="cmg-title">${meta.title}</h2>
         </div>
         <div class="cmg-timer-wrap">
-          <span id="cmg-timer" class="cmg-timer tabular-nums">${timeLeft}с</span>
+          <span id="cmg-timer" class="cmg-timer is-waiting tabular-nums" title="Таймер начнётся после первого действия">${timeLeft}с</span>
         </div>
       </div>
 
@@ -269,9 +272,11 @@ export function launchCardMinigame({
     });
   }
 
-  // Запускаем таймер сразу после раскрытия папки
-  setTimeout(() => {
-    if (finished) return;
+  // Таймер НЕ идёт сразу — запускается только при первом действии игрока внутри поля игры (#cmg-body)!
+  const startTimerOnFirstAction = () => {
+    if (timerStarted || finished) return;
+    timerStarted = true;
+    timerEl?.classList.remove('is-waiting');
     timerId = setInterval(() => {
       if (finished) return;
       timeLeft -= 1;
@@ -289,7 +294,13 @@ export function launchCardMinigame({
         finishLose('Время экспертизы истекло!');
       }
     }, 1000);
-  }, 600);
+  };
+
+  if (bodyEl) {
+    const onBodyInteract = () => startTimerOnFirstAction();
+    bodyEl.addEventListener('pointerdown', onBodyInteract, { capture: true });
+    bodyEl.addEventListener('input', onBodyInteract, { capture: true });
+  }
 
   if (type === 'crime_scene') {
     _mountCrimeSceneMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime });
@@ -302,7 +313,7 @@ export function launchCardMinigame({
   } else if (type === 'fingerprint') {
     _mountFingerprintMinigame(bodyEl, { audio, haptic, finishWin, finishLose });
   } else if (type === 'radio_tap') {
-    _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin });
+    _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin, registerCleanup: (fn) => cleanupCallbacks.push(fn) });
   } else if (type === 'forgery') {
     _mountForgeryMinigame(bodyEl, { audio, haptic, finishWin, finishLose });
   } else if (type === 'film') {
@@ -1359,12 +1370,20 @@ function _mountFingerprintMinigame(bodyEl, { audio, haptic, finishWin, finishLos
 }
 
 /* ==================== 9. ПЕРЕХВАТ РАДИОВОЛНЫ (ОСЦИЛЛОГРАФ + ТЮНЕР) ==================== */
-function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin }) {
+function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin, registerCleanup }) {
   const targetFreq = Number((90 + Math.random() * 16).toFixed(1)); // 90.0 .. 106.0
   let currentFreq = targetFreq > 98 ? 89.2 : 106.8;
   let rafId = null;
   let locked = false;
   let lastClickFreq = currentFreq;
+  let radioAudio = null;
+
+  const ensureRadioAudio = () => {
+    if (!radioAudio && audio?.startRadioTuner) {
+      radioAudio = audio.startRadioTuner();
+      registerCleanup?.(() => radioAudio?.stop?.());
+    }
+  };
 
   bodyEl.innerHTML = `
     <p class="cmg-desc">Поймай тайную волну Синдиката тюнером, пока сигнал на осциллографе не станет чистым, и нажми <strong>«ЗАПИСАТЬ»</strong>:</p>
@@ -1398,6 +1417,7 @@ function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin }) {
     const dist = Math.abs(currentFreq - targetFreq);
     const clarity = Math.max(0, 1 - dist / 4.5); // 0..1
     const isLocked = dist <= 0.55;
+    radioAudio?.setClarity?.(clarity);
 
     if (isLocked !== locked) {
       locked = isLocked;
@@ -1442,7 +1462,9 @@ function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin }) {
     rafId = requestAnimationFrame(drawWave);
   };
 
+  slider.addEventListener('pointerdown', () => ensureRadioAudio());
   slider.addEventListener('input', () => {
+    ensureRadioAudio();
     currentFreq = Number(slider.value);
     mhzEl.textContent = `${currentFreq.toFixed(1)} MHz`;
     if (Math.abs(currentFreq - lastClickFreq) >= 0.4) {
@@ -1454,6 +1476,7 @@ function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin }) {
   lockBtn.addEventListener('click', () => {
     if (!locked) return;
     if (rafId) cancelAnimationFrame(rafId);
+    radioAudio?.stop?.();
     audio?.playSafeUnlock?.();
     finishWin();
   });
@@ -1611,7 +1634,7 @@ function _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penaliz
         if (outEl) outEl.textContent = ch;
         segs[step]?.classList.remove('is-active');
         segs[step]?.classList.add('is-decoded');
-        audio?.playSlotSnap?.(step + 1);
+        audio?.playMorseBeep?.(0.95 + step * 0.12);
         haptic?.('success');
         step += 1;
         if (step >= targetChars.length) {
@@ -1720,7 +1743,7 @@ function _mountChemicalLabMinigame(bodyEl, { audio, haptic, finishWin, finishLos
       const rid = btn.dataset.rid;
       current[rid] += 1;
       totalDrops += 1;
-      audio?.playSlotSnap?.(totalDrops);
+      audio?.playChemDrop?.(totalDrops);
       haptic?.('select');
       syncFlask();
     });
@@ -1808,7 +1831,7 @@ function _mountLockpickTumblerMinigame(bodyEl, { audio, haptic, finishWin, penal
       }
       chambers[activeIdx]?.classList.remove('is-active');
       chambers[activeIdx]?.classList.add('is-locked');
-      audio?.playSlotSnap?.(activeIdx + 2);
+      audio?.playLockPin?.(activeIdx + 1);
       haptic?.('success');
       activeIdx += 1;
       if (activeIdx >= pins.length) {

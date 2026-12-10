@@ -487,6 +487,62 @@ export class CrosswordGame {
     return { ok: false, solvedNow: false };
   }
 
+  /**
+   * Возвращает статус каждой клетки исключительно по ЦЕЛИКОМ заполненным словам:
+   * пока слово не дописано до конца, его буквы нейтральны (не подсвечиваются зелёным/красным).
+   */
+  getCellWordStatuses() {
+    const cellStatus = new Map(); // "r,c" -> 'correct' | 'wrong'
+    for (const w of this.data.words) {
+      const dr = w.dir === 'V' ? 1 : 0;
+      const dc = w.dir === 'H' ? 1 : 0;
+      let allFilled = true;
+      let allRight = true;
+      const coords = [];
+      for (let i = 0; i < w.word.length; i++) {
+        const r = w.row + dr * i;
+        const c = w.col + dc * i;
+        coords.push(`${r},${c}`);
+        const val = this.userGrid[r][c];
+        if (!val) {
+          allFilled = false;
+          break;
+        }
+        if (val !== this.data.solution[r][c]) {
+          allRight = false;
+        }
+      }
+      if (!allFilled) continue;
+      for (const key of coords) {
+        // Если клетка уже в верном пересекающемся слове — приоритет у верного, иначе wrong
+        if (allRight) cellStatus.set(key, 'correct');
+        else if (cellStatus.get(key) !== 'correct') cellStatus.set(key, 'wrong');
+      }
+    }
+    return cellStatus;
+  }
+
+  /**
+   * Проверяет, завершилось ли сейчас активное слово (для минималистичной анимации)
+   */
+  getActiveWordCompletion() {
+    const w = this.getActiveWord();
+    if (!w) return null;
+    const dr = w.dir === 'V' ? 1 : 0;
+    const dc = w.dir === 'H' ? 1 : 0;
+    let allRight = true;
+    const coords = new Set();
+    for (let i = 0; i < w.word.length; i++) {
+      const r = w.row + dr * i;
+      const c = w.col + dc * i;
+      const val = this.userGrid[r][c];
+      if (!val) return null;
+      if (val !== this.data.solution[r][c]) allRight = false;
+      coords.add(`${r},${c}`);
+    }
+    return { status: allRight ? 'correct' : 'wrong', coords };
+  }
+
   getProgress() {
     let total = 0;
     let filled = 0;

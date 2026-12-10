@@ -338,6 +338,9 @@ export class GameState {
       insightProgress: this.insightProgress,
       insightCharges: this.insightCharges,
       doneForensics: this.puzzle.cards.filter((c) => c.minigameDone).map((c) => c.index),
+      forensicResults: this.puzzle.cards
+        .filter((c) => c.forensicResult)
+        .map((c) => ({ idx: c.index, verdict: c.forensicResult, hint: c.forensicHint || '' })),
       savedAt: Date.now(),
     };
     return { key, payload };
@@ -485,6 +488,15 @@ export class GameState {
       if (Array.isArray(saved.doneForensics)) {
         for (const fIdx of saved.doneForensics) {
           if (this.puzzle.cards[fIdx]) this.puzzle.cards[fIdx].minigameDone = true;
+        }
+      }
+      if (Array.isArray(saved.forensicResults)) {
+        for (const fr of saved.forensicResults) {
+          const c = this.puzzle.cards[fr.idx];
+          if (c) {
+            c.forensicResult = fr.verdict;
+            c.forensicHint = fr.hint;
+          }
         }
       }
     } else {

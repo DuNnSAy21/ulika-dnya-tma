@@ -400,21 +400,22 @@ function buildSectorCandidateClues(ownerGlobal, sector, cards, rng, isHard = fal
     }
   }
 
-  // 1a. Подозреваемые вокруг меня
+  // 1a. Подозреваемые вокруг меня (всегда перечисляем имена, чтобы 100% совпадало с нитями!)
   const suspAround = n8Globals.filter((g) => cards[g].kind === 'suspect');
   if (suspAround.length >= 2) {
     const m = toLocalMask(suspAround);
     const cnt = popcount(solMask & m);
+    const namesStr = suspAround.map((g) => `«${cards[g].name}»`).join(', ');
     candidates.push({
       type: 'suspects_around',
       owner: ownerGlobal,
       targets: suspAround,
       text: pickText(rng, cnt === 0 ? [
-        `Я присмотрелся к лицам вокруг себя — все ${suspAround.length} соседних подозреваемых чисты`,
-        `Ни один из людей рядом со мной (${suspAround.map((g) => cards[g].name).join(', ')}) не замешан`,
+        `Все подозреваемые вокруг меня (${namesStr}) полностью чисты`,
+        `Ни один из людей рядом со мной (${namesStr}) не замешан в деле`,
       ] : [
-        `Из людей вокруг меня (${suspAround.map((g) => cards[g].name).join(', ')}) в сговоре ровно ${cnt}`,
-        `Среди подозреваемых рядом со мной к Синдикату причастно ровно ${cnt} из ${suspAround.length}`,
+        `Среди подозреваемых вокруг меня (${namesStr}) в сговоре ровно ${cnt}`,
+        `Из людей вокруг моей позиции (${namesStr}) виновны ровно ${cnt}`,
       ]),
       shortText: `Люди рядом: ${cnt}`,
       test: (mask) => popcount(mask & m) === cnt,
@@ -422,21 +423,22 @@ function buildSectorCandidateClues(ownerGlobal, sector, cards, rng, isHard = fal
     });
   }
 
-  // 1b. Вещдоки/документы вокруг меня
+  // 1b. Вещдоки/документы вокруг меня (всегда перечисляем имена — 0 путаницы с количеством нитей!)
   const itemsAround = n8Globals.filter((g) => cards[g].kind === 'item');
   if (itemsAround.length >= 2) {
     const m = toLocalMask(itemsAround);
     const cnt = popcount(solMask & m);
+    const namesStr = itemsAround.map((g) => `«${cards[g].name}»`).join(', ');
     candidates.push({
       type: 'items_around',
       owner: ownerGlobal,
       targets: itemsAround,
       text: pickText(rng, cnt === 0 ? [
-        `Все вещдоки вокруг меня (${itemsAround.map((g) => cards[g].name).join(', ')}) — пустышки`,
-        `Предметы рядом со мной оказались ложным следом: 0 улик`,
+        `Все вещдоки вокруг меня (${namesStr}) — пустышки`,
+        `Среди предметов вокруг меня (${namesStr}) нет ни одной улики`,
       ] : [
-        `Среди вещдоков вокруг меня (${itemsAround.map((g) => cards[g].name).join(', ')}) настоящих улик ровно ${cnt}`,
-        `Из предметов вплотную ко мне к делу ведёт ровно ${cnt} ${pluralClue(cnt)}`,
+        `Среди вещдоков вокруг меня (${namesStr}) ровно ${cnt} ${pluralClue(cnt)}`,
+        `Из предметов вокруг меня (${namesStr}) к делу ведёт ровно ${cnt} ${pluralClue(cnt)}`,
       ]),
       shortText: `Вещи рядом: ${cnt}`,
       test: (mask) => popcount(mask & m) === cnt,
@@ -793,16 +795,18 @@ function solveAndPopulateSector(sector, cards, clues, usedTexts, typeCounts, clu
         const repeatCount = typeCounts.get(cand.type) || 0;
         let score = cand.weight * 14 - repeatCount * 18;
 
-        // Повышаем сложность: поощряем 1–2 новых вывода или комбинирование 2+ улик (newlyDeducible === 0)!
-        if (isHard) {
-          if (newlyDeducible === 1) score += 68;
-          else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * 52;
-          else if (newlyDeducible === 2) score += 46;
-          else score += 18 - newlyDeducible * 4;
+        // Динамическая сложность: в зависимости от номера дела (challengeTier)
+        // расклады бывают то чуть мягче, то по-настоящему каверзные (многошаговые, где легко ошибиться!)
+        const trickyDay = isHard || ((sector.caseSeedHint || 0) % 3 !== 0);
+        if (trickyDay) {
+          if (newlyDeducible === 1) score += 70;
+          else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * 58;
+          else if (newlyDeducible === 2) score += 42;
+          else score += 14 - newlyDeducible * 5;
         } else {
-          if (newlyDeducible === 1) score += 62;
+          if (newlyDeducible === 1) score += 58;
           else if (newlyDeducible === 2) score += 54;
-          else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * 34;
+          else if (newlyDeducible === 0) score += (1 - nextMasks.length / validMasks.length) * 36;
           else score += 24 - newlyDeducible * 3;
         }
 
@@ -1111,6 +1115,7 @@ export function generatePuzzle(caseNumber, mode = 'daily', difficulty = 'standar
       startGlobal,
       cols,
       rows,
+      caseSeedHint: caseNumber + secIdx,
     };
     sectors.push(sector);
     solveAndPopulateSector(sector, cards, clues, usedTexts, typeCounts, clueRng, isHard);

@@ -5,7 +5,7 @@
 
 import { mulberry32 } from './puzzleEngine.js';
 
-export const SAFE_MAX_ATTEMPTS = 6;
+export const SAFE_MAX_ATTEMPTS = 5;
 export const BLITZ_TOTAL_QUESTIONS = 5;
 export const BLITZ_DURATION_SEC = 30;
 const SAFE_STORAGE_PREFIX = 'ulika_safe_v2_';

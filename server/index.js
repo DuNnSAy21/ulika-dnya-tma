@@ -494,7 +494,7 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '5.0',
+      version: '6.0',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       starsReady: Boolean(BOT_TOKEN),

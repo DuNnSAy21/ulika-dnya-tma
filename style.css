@@ -7154,11 +7154,13 @@ body.is-night-shift .btn-night.is-active {
   gap: 1px;
 }
 
-/* Координата и пин в верхних углах не отнимают высоту у картинки и названия! */
+/* Координата и пин в верхних углах не отнимают высоту у картинки и названия!
+   ВАЖНО: сохраняем position: absolute; inset: 0; от .card-face, чтобы карточки не схлопывались! */
 .card-front {
-  position: relative;
+  position: absolute;
+  inset: 0;
   justify-content: flex-end;
-  padding-top: 12px;
+  padding-top: 14px;
 }
 
 .card-front-top {
@@ -7801,6 +7803,72 @@ body.is-night-shift .btn-night.is-active {
   color: #1A1006;
   border-color: #8C2820;
   box-shadow: inset 0 0 0 1px #8C2820;
+}
+
+/* Бирка результата пройденной экспертизы на закрытой карточке (чтобы игрок не забыл!) */
+.card-forensic-verdict {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.card-forensic-verdict.is-ev {
+  background: #A92A25;
+  color: #FFF3E8;
+  border: 1px solid rgba(255, 168, 158, 0.55);
+}
+
+.card-forensic-verdict.is-cl {
+  background: #1E6D49;
+  color: #ECFFF5;
+  border: 1px solid rgba(140, 232, 184, 0.55);
+}
+
+/* Таймер мини-игры в ожидании первого действия игрока */
+.cmg-timer.is-waiting {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.cw-cell.is-word-correct {
+  background: #E4F2E7;
+  color: #155A36;
+  border-color: rgba(34, 134, 78, 0.55);
+}
+
+.cw-cell.is-word-wrong {
+  background: #F6E2E0;
+  color: #9A231B;
+  border-color: rgba(188, 54, 44, 0.55);
+}
+
+.cw-cell.is-flash-ok {
+  animation: cwWordOk 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cw-cell.is-flash-err {
+  animation: cwWordErr 340ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes cwWordOk {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.08); box-shadow: 0 0 8px rgba(45, 160, 96, 0.45); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cwWordErr {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
 }
 
 .cw-cell.is-correct {

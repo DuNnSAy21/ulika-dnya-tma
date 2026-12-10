@@ -619,6 +619,22 @@ export class GameUI {
       }
       el.classList.toggle('has-forensic', Boolean(cardObj && cardObj.hasForensic && !cardObj.minigameDone && !isRevealed));
 
+      // Если экспертиза на карточке уже пройдена, но карточка ещё не перевёрнута —
+      // держим на ней аккуратную бирку с результатом (чтобы игрок не забыл!)
+      let verdictEl = el.querySelector('.card-forensic-verdict');
+      if (cardObj && cardObj.forensicResult && !isRevealed) {
+        if (!verdictEl) {
+          verdictEl = document.createElement('span');
+          verdictEl.className = 'card-forensic-verdict';
+          el.querySelector('.card-front')?.appendChild(verdictEl);
+        }
+        verdictEl.textContent = cardObj.forensicResult;
+        verdictEl.classList.toggle('is-ev', cardObj.forensicResult === 'УЛИКА');
+        verdictEl.classList.toggle('is-cl', cardObj.forensicResult === 'ЧИСТ');
+      } else if (verdictEl) {
+        verdictEl.remove();
+      }
+
       if (isMastermindCaught) {
         const stamp = el.querySelector('.card-stamp');
         if (stamp) stamp.textContent = 'ГЛАВАРЬ';
@@ -1213,11 +1229,12 @@ export class GameUI {
     if (this.el.miniPanelCrossword) this.el.miniPanelCrossword.hidden = !isCw;
   }
 
-  renderCrosswordModal(cwGame, { onSelectCell, onInputChar, onBackspace }) {
+  renderCrosswordModal(cwGame, { onSelectCell, onInputChar, onBackspace, completedFlash = null }) {
     if (!cwGame || !this.el.cwGrid) return;
     const { data, userGrid, cursor } = cwGame;
     const activeWord = cwGame.getActiveWord();
     const prog = cwGame.getProgress();
+    const cellWordStatuses = cwGame.getCellWordStatuses();
 
     if (this.el.cwProgress) {
       this.el.cwProgress.textContent = cwGame.solved
@@ -1259,10 +1276,11 @@ export class GameUI {
         const val = userGrid[r][c] || '';
         const isCur = cursor.row === r && cursor.col === c;
         const isWord = activeSet.has(key);
-        const isRight = cwGame.solved || (val && val === sol);
-        const isWrong = !cwGame.solved && val && val !== sol;
+        const wStatus = cwGame.solved ? 'correct' : cellWordStatuses.get(key) || '';
+        const isFlashOk = completedFlash && completedFlash.status === 'correct' && completedFlash.coords.has(key);
+        const isFlashErr = completedFlash && completedFlash.status === 'wrong' && completedFlash.coords.has(key);
         html += `
-          <button type="button" class="cw-cell ${isCur ? 'is-cursor' : ''} ${isWord ? 'is-active-word' : ''} ${isRight ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}" data-r="${r}" data-c="${c}">
+          <button type="button" class="cw-cell ${isCur ? 'is-cursor' : ''} ${isWord ? 'is-active-word' : ''} ${wStatus === 'correct' ? 'is-word-correct' : ''} ${wStatus === 'wrong' ? 'is-word-wrong' : ''} ${isFlashOk ? 'is-flash-ok' : ''} ${isFlashErr ? 'is-flash-err' : ''}" data-r="${r}" data-c="${c}">
             ${num ? `<span class="cw-num">${num}</span>` : ''}
             <span class="cw-letter">${val}</span>
           </button>

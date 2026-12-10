@@ -559,10 +559,18 @@ class UlikaDnyaApp {
       const inspClue = this.state.inspectedCell !== null ? this.state.puzzle?.clues?.[this.state.inspectedCell] : null;
       const isLinkedByThread = Boolean(inspClue && Array.isArray(inspClue.targets) && inspClue.targets.includes(index));
 
+      const threadColorMap = {
+        classic: 'красным нитям',
+        emerald_cord: 'изумрудным нитям',
+        gold_silk: 'золотым нитям',
+        cyan_cipher: 'голубым нитям',
+      };
+      const threadPhrase = threadColorMap[this.state.profile.threadStyle || 'classic'] || 'нитям';
+
       this.state.selectedCell = null;
       this.state.statusMessage = isLinkedByThread && clickedCard
         ? `По «${clickedCard.name}» пока 2 варианта — сначала раскрой другую карточку по нитям`
-        : 'Недостаточно фактов — проверь карточки по красным нитям открытых улик';
+        : `Недостаточно фактов — проверь карточки по ${threadPhrase} открытых улик`;
       this.state.statusTone = 'warning';
       this.state.highlightedClues = new Set(this.state.revealed);
       this.ui.syncBoard(this.state);
@@ -582,8 +590,14 @@ class UlikaDnyaApp {
     }
 
     this.state.selectedCell = this.state.selectedCell === index ? null : index;
-    this.state.statusMessage = null;
-    this.state.statusTone = 'neutral';
+    // Если на этой карточке ранее пройдена экспертиза — показываем её сохранённую подсказку снова!
+    if (this.state.selectedCell !== null && card?.forensicHint) {
+      this.state.statusMessage = card.forensicHint;
+      this.state.statusTone = 'success';
+    } else {
+      this.state.statusMessage = null;
+      this.state.statusTone = 'neutral';
+    }
     this.state.highlightedClues.clear();
     audio.playLighter();
     tma.haptic('select');
@@ -623,6 +637,8 @@ class UlikaDnyaApp {
       onWin: (hintText) => {
         this.busy = false;
         card.minigameDone = true;
+        card.forensicResult = isEv ? 'УЛИКА' : 'ЧИСТ';
+        card.forensicHint = hintText;
         this.state.profile.cardMinigamesWon = (this.state.profile.cardMinigamesWon || 0) + 1;
         this.state.profile.xp = (this.state.profile.xp || 0) + 25;
         if (
@@ -638,6 +654,8 @@ class UlikaDnyaApp {
         this.state.selectedCell = index;
         this.state.statusMessage = hintText;
         this.state.statusTone = 'success';
+        this.state.saveSession();
+        this._pushSessionToServer(false);
         const center = this.ui.getCardCenter(index);
         this.canvas.burst(center.x, center.y, '#EBC878', 22);
         this.ui.syncBoard(this.state);
@@ -984,8 +1002,9 @@ class UlikaDnyaApp {
     if (tab === 'crossword') this._renderCrossword();
   }
 
-  _renderCrossword() {
+  _renderCrossword(completedFlash = null) {
     this.ui.renderCrosswordModal(this.crosswordGame, {
+      completedFlash,
       onSelectCell: (r, c) => {
         this.crosswordGame.selectCell(r, c);
         audio.playTypewriter();
@@ -1000,12 +1019,21 @@ class UlikaDnyaApp {
   _onCrosswordInput(ch) {
     const res = this.crosswordGame.inputLetter(ch);
     if (!res.changed) return;
-    audio.playTypewriter();
-    tma.haptic('select');
+    const comp = this.crosswordGame.getActiveWordCompletion();
+    if (comp?.status === 'correct') {
+      audio.playCardFlip(3);
+      tma.haptic('success');
+    } else if (comp?.status === 'wrong') {
+      audio.playError();
+      tma.haptic('warning');
+    } else {
+      audio.playTypewriter();
+      tma.haptic('select');
+    }
     if (res.solvedNow) {
       this._finishCrosswordWin();
     }
-    this._renderCrossword();
+    this._renderCrossword(comp);
   }
 
   _onCrosswordBackspace() {
@@ -1213,7 +1241,7 @@ class UlikaDnyaApp {
     this.state.saveProfile();
     this.safeGame.reset(this.state.todayCase);
     audio.playDialTick();
-    this.ui.showToast('Новые отмычки готовы — у тебя ещё 6 попыток!');
+    this.ui.showToast('Новые отмычки готовы — у тебя ещё 5 попыток!');
     this.ui.renderSafeModal(this.safeGame, this.state, (s, d) => this._onSafeDial(s, d));
   }
 

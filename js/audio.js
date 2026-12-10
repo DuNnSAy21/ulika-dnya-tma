@@ -13,6 +13,10 @@ const SFX_FILES = {
   safe_unlock: 'assets/sfx/safe_unlock.mp3',
   modal_open: 'assets/sfx/modal_open.mp3',
   victory: 'assets/sfx/victory.mp3',
+  radio_static: 'assets/sfx/radio_static.mp3',
+  radio_voice: 'assets/sfx/radio_voice.mp3',
+  chem_drop: 'assets/sfx/chem_drop.mp3',
+  lock_click: 'assets/sfx/lock_click.mp3',
 };
 
 class NoirAudio {
@@ -235,13 +239,106 @@ class NoirAudio {
     }
   }
 
-  // Тёплый нуарный аккорд победы (Rhodes + вибрафон)
+  // Тёплый, приятный и НЕ громкий нуарный аккорд победы (Mirli Rhodes + вибрафон)
   playVictory() {
-    if (!this._playBuffer('victory', { volume: 0.58, rate: 1.0, jitter: 0.008 })) {
-      [293.66, 349.23, 440, 523.25, 659.25].forEach((f, i) => {
-        this._softTone(f, { volume: 0.065, dur: 0.85, delay: i * 0.09 });
+    if (!this._playBuffer('victory', { volume: 0.34, rate: 1.0, jitter: 0.005 })) {
+      [293.66, 349.23, 440, 523.25].forEach((f, i) => {
+        this._softTone(f, { volume: 0.045, dur: 0.75, delay: i * 0.09 });
       });
     }
+  }
+
+  // Капля реагента в пробирку (Mirli foley)
+  playChemDrop(step = 1) {
+    if (!this._playBuffer('chem_drop', { volume: 0.45, rate: 0.94 + step * 0.06, jitter: 0.03 })) {
+      this._softTone(420 + step * 70, { endFreq: 680, volume: 0.05, dur: 0.14 });
+    }
+  }
+
+  // Щелчок латунного штифта цилиндрового замка (Mirli foley)
+  playLockPin(step = 1) {
+    if (!this._playBuffer('lock_click', { volume: 0.5, rate: 0.95 + step * 0.05, jitter: 0.02 })) {
+      this._softTone(640, { endFreq: 320, volume: 0.06, dur: 0.09, type: 'triangle' });
+    }
+  }
+
+  // Телеграфный писк Морзе
+  playMorseBeep(pitch = 1.0) {
+    this._softTone(680 * pitch, { volume: 0.045, dur: 0.11, type: 'sine' });
+  }
+
+  /**
+   * Запускает мягкий миксер для мини-игры «Радиоперехват»:
+   * - тихий тёплый шум эфира (radio_static) затихает по мере приближения к волне;
+   * - винтажный голос старого радио на вымышленном языке (radio_voice) плавно проявляется!
+   */
+  startRadioTuner() {
+    const ctx = this._ensureCtx();
+    if (!ctx || !this.warmFilter) {
+      return { setClarity() {}, stop() {} };
+    }
+    const staticBuf = this.buffers.get('radio_static');
+    const voiceBuf = this.buffers.get('radio_voice');
+    const nodes = [];
+
+    const staticGain = ctx.createGain();
+    staticGain.gain.value = 0.0001;
+    staticGain.connect(this.warmFilter);
+
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.value = 0.0001;
+    // Лёгкий bandpass для ретро-радио динамика
+    const voiceFilter = ctx.createBiquadFilter();
+    voiceFilter.type = 'bandpass';
+    voiceFilter.frequency.value = 1450;
+    voiceFilter.Q.value = 0.8;
+    voiceFilter.connect(voiceGain);
+    voiceGain.connect(this.warmFilter);
+
+    if (staticBuf) {
+      const sSrc = ctx.createBufferSource();
+      sSrc.buffer = staticBuf;
+      sSrc.loop = true;
+      sSrc.connect(staticGain);
+      sSrc.start();
+      nodes.push(sSrc);
+    }
+
+    if (voiceBuf) {
+      const vSrc = ctx.createBufferSource();
+      vSrc.buffer = voiceBuf;
+      vSrc.loop = true;
+      vSrc.connect(voiceFilter);
+      vSrc.start();
+      nodes.push(vSrc);
+    }
+
+    let stopped = false;
+    return {
+      setClarity: (clarity) => {
+        if (stopped || !this.ctx) return;
+        const c = Math.max(0, Math.min(1, clarity));
+        const t = this.ctx.currentTime;
+        // Тихий нераздражающий шум: макс 0.16 вдали, падает до 0.015 на чистой волне
+        staticGain.gain.setTargetAtTime(0.16 * (1 - c * 0.9), t, 0.08);
+        // Старый радио-эфир: появляется плавно при приближении к частоте
+        voiceGain.gain.setTargetAtTime(c > 0.2 ? 0.28 * Math.pow(c, 1.3) : 0.001, t, 0.08);
+      },
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        try {
+          const t = this.ctx.currentTime;
+          staticGain.gain.setTargetAtTime(0.0001, t, 0.04);
+          voiceGain.gain.setTargetAtTime(0.0001, t, 0.04);
+          setTimeout(() => {
+            nodes.forEach((n) => { try { n.stop(); } catch {} });
+          }, 160);
+        } catch {
+          // noop
+        }
+      },
+    };
   }
 
   // Бархатный шорох бумаги / сигареты (ASMR)
