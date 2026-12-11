@@ -8156,3 +8156,97 @@ body.is-night-shift .btn-night.is-active {
   border-radius: 10px;
   overflow: hidden;
 }
+
+
+/* --- Стильная винтажная подсветка карточки-экспертизы (без грубого жёлтого круга) --- */
+.card.has-forensic .card-front {
+  border-color: rgba(235, 190, 96, 0.72);
+  box-shadow:
+    inset 0 0 14px rgba(235, 190, 96, 0.16),
+    0 0 10px rgba(212, 162, 68, 0.28),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+  animation: forensicCardGlow 3.2s ease-in-out infinite;
+}
+
+.card.has-forensic .card-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(248, 214, 134, 0.16) 46%,
+    rgba(255, 240, 198, 0.24) 50%,
+    rgba(248, 214, 134, 0.12) 54%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  animation: forensicCardShimmer 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.card-forensic-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(225deg, #E8B852 0%, #9E681E 54%, transparent 55%);
+  border-top-right-radius: 7px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes forensicCardGlow {
+  0%, 100% { border-color: rgba(226, 178, 86, 0.52); }
+  50% { border-color: rgba(252, 218, 132, 0.88); }
+}
+
+@keyframes forensicCardShimmer {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(130%); }
+}
+
+/* --- Улучшенные мини-игры (4-буквенный Морзе, 4-штифтовый замок, пузырьки химии) --- */
+.cmg-morse-tape.is-4cols,
+.cmg-morse-book.is-4cols {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.cmg-morse-tape.is-4cols .cmg-morse-dots {
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.cmg-lock-cylinder.is-4pins {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.cmg-chem-liquid {
+  position: relative;
+  overflow: hidden;
+}
+
+.cmg-chem-bubbles {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle 2.5px at 26% 75%, rgba(255, 255, 255, 0.55) 60%, transparent 100%),
+    radial-gradient(circle 2px at 68% 55%, rgba(255, 255, 255, 0.45) 60%, transparent 100%),
+    radial-gradient(circle 3px at 48% 30%, rgba(255, 255, 255, 0.35) 60%, transparent 100%);
+  animation: chemBubblesRise 2.2s linear infinite;
+}
+
+@keyframes chemBubblesRise {
+  0% { transform: translateY(10px); opacity: 0.4; }
+  50% { opacity: 0.85; }
+  100% { transform: translateY(-16px); opacity: 0.2; }
+}
+
+/* --- Скрытые медали в Удостоверении --- */
+.medal-item.is-secret-medal {
+  border-color: rgba(245, 201, 104, 0.65);
+  background: linear-gradient(180deg, rgba(84, 58, 22, 0.62), rgba(34, 22, 10, 0.88));
+}

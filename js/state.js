@@ -37,6 +37,10 @@ export const MEDALS_CATALOG = [
   { id: 'forensic_expert', title: 'Полевой эксперт', desc: 'Пройди 5 криминалистических экспертиз' },
   { id: 'crossword_master', title: 'Эрудит сыска', desc: 'Разгадай Кроссворд дня целиком' },
   { id: 'syndicate_hunter', title: 'Гроза Синдиката', desc: 'Раскрой всего 10 дел' },
+  // Скрытые достижения (не видны в списке, пока игрок сам не найдёт пасхалку!)
+  { id: 'secret_eclipse', title: 'Хранитель затмения', desc: 'Нашёл тайный переход между Днём и Ночью', secret: true },
+  { id: 'secret_archive_shadow', title: 'Тень Архива', desc: 'Вскрыл потайной замок в Удостоверении сыщика', secret: true },
+  { id: 'secret_ether_ghost', title: 'Призрак эфира', desc: 'Перехватил скрытую волну через пульт звука', secret: true },
 ];
 
 export const THEMES_CATALOG = [
@@ -188,6 +192,7 @@ export function createInitialProfile() {
     starsBalance: 0, // Баланс заработанных Звёзд (может быть дробным, например 0.5 ★)
     adsWatchedTotal: 0,
     completedTasks: [], // ID выполненных заданий в профиле
+    secretsFound: [], // ID найденных одноразовых пасхалок
     withdrawRequests: [],
     duelsWon: 0,
     safeCrackedCase: 0,
@@ -283,6 +288,7 @@ export class GameState {
         referralNames: Array.isArray(saved.referralNames) ? saved.referralNames.slice() : [],
         referralDetails: Array.isArray(saved.referralDetails) ? saved.referralDetails.slice() : [],
         completedTasks: Array.isArray(saved.completedTasks) ? saved.completedTasks.slice() : [],
+        secretsFound: Array.isArray(saved.secretsFound) ? saved.secretsFound.slice() : [],
         withdrawRequests: Array.isArray(saved.withdrawRequests) ? saved.withdrawRequests.slice() : [],
         bonusLinksClaimed: Array.isArray(saved.bonusLinksClaimed) ? saved.bonusLinksClaimed.slice() : [],
         starsBalance: Number(saved.starsBalance || 0),

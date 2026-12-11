@@ -490,7 +490,7 @@ export class GameUI {
 
     const forensicBadge =
       card.hasForensic && !card.minigameDone
-        ? `<span class="card-forensic-badge" title="Полевая экспертиза">${getUiIcon('magnifier')}</span>`
+        ? `<span class="card-forensic-ribbon" title="Полевая экспертиза" aria-hidden="true"></span>`
         : '';
 
     btn.innerHTML = `
@@ -625,7 +625,7 @@ export class GameUI {
       el.classList.toggle('is-mastermind-caught', isMastermindCaught);
 
       const cardObj = state.puzzle.cards[i];
-      const fBadge = el.querySelector('.card-forensic-badge');
+      const fBadge = el.querySelector('.card-forensic-ribbon, .card-forensic-badge');
       if (fBadge && cardObj && (cardObj.minigameDone || isRevealed)) {
         fBadge.remove();
       }
@@ -1752,13 +1752,15 @@ export class GameUI {
 
     if (this.el.careerMedals) {
       const unlocked = new Set(state.profile.medals || []);
-      this.el.careerMedals.innerHTML = MEDALS_CATALOG.map((m) => {
+      // Скрытые медали показываются в списке ТОЛЬКО после того, как игрок их нашёл!
+      const visibleMedals = MEDALS_CATALOG.filter((m) => !m.secret || unlocked.has(m.id));
+      this.el.careerMedals.innerHTML = visibleMedals.map((m) => {
         const isOn = unlocked.has(m.id);
         return `
-          <div class="medal-item ${isOn ? 'is-unlocked' : ''}">
-            <span class="medal-icon">${getUiIcon('medal')}</span>
+          <div class="medal-item ${isOn ? 'is-unlocked' : ''} ${m.secret ? 'is-secret-medal' : ''}">
+            <span class="medal-icon">${getUiIcon(m.secret ? 'sparkles' : 'medal')}</span>
             <span class="medal-info">
-              <span class="medal-title">${m.title}</span>
+              <span class="medal-title">${m.title}${m.secret ? ' · СЕКРЕТ' : ''}</span>
               <span class="medal-desc">${m.desc}</span>
             </span>
           </div>

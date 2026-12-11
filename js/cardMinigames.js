@@ -81,7 +81,7 @@ const META_BY_TYPE = {
   cigarette_case: { kicker: 'ОСМОТР ВЕЩДОКА', title: 'ПОРТСИГАР СИНДИКАТА', seal: 'ВЕЩДОК', time: 24 },
   wiretap_cipher: { kicker: 'ТЕЛЕГРАФНЫЙ ПЕРЕХВАТ', title: 'ЛЕНТА АЗБУКИ МОРЗЕ', seal: 'МОРЗЕ', time: 28 },
   chemical_lab: { kicker: 'ТОКСИКОЛОГИЯ', title: 'ХИМИЧЕСКИЙ АНАЛИЗ', seal: 'ЛАБ', time: 28 },
-  lockpick_tumbler: { kicker: 'МЕХАНИКА ЗАМКА', title: 'ВЗЛОМ ЦИЛИНДРА (3 ШТИФТА)', seal: 'ЗАМОК', time: 26 },
+  lockpick_tumbler: { kicker: 'МЕХАНИКА ЗАМКА', title: 'ВЗЛОМ ЦИЛИНДРА (4 ШТИФТА)', seal: 'ЗАМОК', time: 28 },
 };
 
 export function launchCardMinigame({
@@ -1415,8 +1415,8 @@ function _mountRadioTapMinigame(bodyEl, { audio, haptic, finishWin, registerClea
   const drawWave = () => {
     if (!document.body.contains(canvas)) return;
     const dist = Math.abs(currentFreq - targetFreq);
-    const clarity = Math.max(0, 1 - dist / 4.5); // 0..1
-    const isLocked = dist <= 0.55;
+    const clarity = Math.max(0, 1 - dist / 4.2); // 0..1
+    const isLocked = dist <= 0.42;
     radioAudio?.setClarity?.(clarity);
 
     if (isLocked !== locked) {
@@ -1576,18 +1576,24 @@ function _mountForgeryMinigame(bodyEl, { audio, haptic, finishWin, finishLose })
 /* ==================== 11. ТЕЛЕГРАФНЫЙ ПЕРЕХВАТ МОРЗЕ (ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
 const MORSE_TABLE = [
   { ch: 'А', code: '· −' },
+  { ch: 'В', code: '· − −' },
+  { ch: 'Д', code: '− · ·' },
+  { ch: 'Е', code: '·' },
+  { ch: 'З', code: '− − · ·' },
+  { ch: 'И', code: '· ·' },
   { ch: 'К', code: '− · −' },
+  { ch: 'Л', code: '· − · ·' },
   { ch: 'М', code: '− −' },
   { ch: 'Н', code: '− ·' },
   { ch: 'О', code: '− − −' },
   { ch: 'Р', code: '· − ·' },
   { ch: 'С', code: '· · ·' },
   { ch: 'Т', code: '−' },
-  { ch: 'В', code: '· − −' },
-  { ch: 'Д', code: '− · ·' },
+  { ch: 'Ф', code: '· · − ·' },
+  { ch: 'Ш', code: '− − − −' },
 ];
 
-const MORSE_CODES = ['КОД', 'ВОР', 'СОН', 'ТОК', 'РОК', 'МАК', 'ДАР', 'НОС', 'ДОМ', 'СОК'];
+const MORSE_CODES = ['СЕЙФ', 'СЛЕД', 'МОСТ', 'ДЕЛО', 'АРКА', 'ТОСТ', 'ВОСК', 'КРОТ', 'ШИФР', 'ТАЙН'];
 
 function _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime }) {
   const targetWord = MORSE_CODES[Math.floor(Math.random() * MORSE_CODES.length)];
@@ -1595,17 +1601,17 @@ function _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penaliz
   const uniqueTarget = Array.from(new Set(targetChars));
   const extraPool = MORSE_TABLE.filter((m) => !uniqueTarget.includes(m.ch)).sort(() => Math.random() - 0.5);
   const keyBook = [
-    ...uniqueTarget.map((ch) => MORSE_TABLE.find((m) => m.ch === ch)),
-    ...extraPool.slice(0, Math.max(2, 6 - uniqueTarget.length)),
+    ...uniqueTarget.map((ch) => MORSE_TABLE.find((m) => m.ch === ch) || MORSE_TABLE[0]),
+    ...extraPool.slice(0, Math.max(3, 8 - uniqueTarget.length)),
   ].sort((a, b) => a.ch.localeCompare(b.ch, 'ru'));
 
   let step = 0;
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Расшифруй <strong>3-буквенный код</strong> на телеграфной ленте по таблице Морзе (ошибка: −3 сек):</p>
-    <div class="cmg-morse-tape">
+    <p class="cmg-desc">Расшифруй <strong>4-буквенный код</strong> на телеграфной ленте по таблице Морзе (ошибка: −3 сек):</p>
+    <div class="cmg-morse-tape is-4cols">
       ${targetChars.map((ch, i) => {
-        const entry = MORSE_TABLE.find((m) => m.ch === ch);
+        const entry = MORSE_TABLE.find((m) => m.ch === ch) || MORSE_TABLE[0];
         return `
           <div class="cmg-morse-seg ${i === 0 ? 'is-active' : ''}" data-seg="${i}">
             <span class="cmg-morse-dots">${entry.code}</span>
@@ -1614,7 +1620,7 @@ function _mountWiretapCipherMinigame(bodyEl, { audio, haptic, finishWin, penaliz
         `;
       }).join('')}
     </div>
-    <div class="cmg-morse-book">
+    <div class="cmg-morse-book is-4cols">
       ${keyBook.map((m) => `
         <button type="button" class="cmg-morse-key" data-ch="${m.ch}">
           <strong>${m.ch}</strong>
@@ -1662,33 +1668,33 @@ const CHEM_REAGENTS = [
 ];
 
 const CHEM_RECIPES = [
-  { name: 'Яд «Чёрная орхидея»', drops: { carmine: 2, cobalt: 1 }, resultColor: '#7A358E', formula: '2×Cr + 1×Co' },
-  { name: 'Симпатические чернила', drops: { amber: 2, emerald: 1 }, resultColor: '#8CA43C', formula: '2×Au + 1×Em' },
-  { name: 'Снотворное «Туман»', drops: { cobalt: 2, emerald: 1 }, resultColor: '#2E8E9E', formula: '2×Co + 1×Em' },
-  { name: 'Сургучный раствор', drops: { carmine: 1, amber: 2 }, resultColor: '#D46A2E', formula: '1×Cr + 2×Au' },
-  { name: 'Проявитель плёнки', drops: { emerald: 2, carmine: 1 }, resultColor: '#6D7A40', formula: '2×Em + 1×Cr' },
+  { name: 'Яд «Чёрная орхидея»', drops: { carmine: 2, cobalt: 1, amber: 1 }, resultColor: '#7A358E', formula: '2×Cr + 1×Co + 1×Au' },
+  { name: 'Симпатические чернила', drops: { amber: 2, emerald: 2 }, resultColor: '#8CA43C', formula: '2×Au + 2×Em' },
+  { name: 'Снотворное «Туман»', drops: { cobalt: 2, emerald: 1, carmine: 1 }, resultColor: '#2E8E9E', formula: '2×Co + 1×Em + 1×Cr' },
+  { name: 'Сургучный раствор', drops: { carmine: 2, amber: 2 }, resultColor: '#D46A2E', formula: '2×Cr + 2×Au' },
+  { name: 'Проявитель плёнки', drops: { emerald: 2, carmine: 1, cobalt: 1 }, resultColor: '#4F7A68', formula: '2×Em + 1×Cr + 1×Co' },
 ];
 
 function _mountChemicalLabMinigame(bodyEl, { audio, haptic, finishWin, finishLose }) {
   const recipe = CHEM_RECIPES[Math.floor(Math.random() * CHEM_RECIPES.length)];
   const current = { amber: 0, cobalt: 0, carmine: 0, emerald: 0 };
   let totalDrops = 0;
-  const maxDrops = 3;
+  const maxDrops = 4;
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Синтезируй эталонный реагент <strong>«${recipe.name}»</strong>: добавь точно 3 капли по формуле <strong>${recipe.formula}</strong>.</p>
+    <p class="cmg-desc">Синтезируй эталонный реагент <strong>«${recipe.name}»</strong>: добавь точно 4 капли по формуле <strong>${recipe.formula}</strong>.</p>
     <div class="cmg-chem-bench">
       <div class="cmg-chem-target">
         <span class="cmg-chem-lbl">ЭТАЛОН</span>
         <div class="cmg-chem-vial">
-          <div class="cmg-chem-liquid" style="height:78%;background:${recipe.resultColor}"></div>
+          <div class="cmg-chem-liquid" style="height:82%;background:${recipe.resultColor}"><span class="cmg-chem-bubbles"></span></div>
         </div>
         <strong class="cmg-chem-formula tabular-nums">${recipe.formula}</strong>
       </div>
       <div class="cmg-chem-target">
-        <span class="cmg-chem-lbl">ТВОЯ КОЛБА (<span id="cmg-chem-cnt" class="tabular-nums">0/3</span>)</span>
+        <span class="cmg-chem-lbl">ТВОЯ КОЛБА (<span id="cmg-chem-cnt" class="tabular-nums">0/4</span>)</span>
         <div class="cmg-chem-vial is-flask">
-          <div class="cmg-chem-liquid" id="cmg-chem-mix" style="height:0%;background:#555"></div>
+          <div class="cmg-chem-liquid" id="cmg-chem-mix" style="height:0%;background:#555"><span class="cmg-chem-bubbles"></span></div>
         </div>
         <span id="cmg-chem-readout" class="cmg-chem-formula tabular-nums">Пусто</span>
       </div>
@@ -1769,19 +1775,20 @@ function _mountChemicalLabMinigame(bodyEl, { audio, haptic, finishWin, finishLos
   });
 }
 
-/* ==================== 13. ВЗЛОМ ЦИЛИНДРОВОГО ЗАМКА (3 ШТИФТА — ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
+/* ==================== 13. ВЗЛОМ ЦИЛИНДРОВОГО ЗАМКА (4 ШТИФТА — ЭТАЛОННАЯ МИНИ-ИГРА) ==================== */
 function _mountLockpickTumblerMinigame(bodyEl, { audio, haptic, finishWin, penalizeTime }) {
   const pins = [
-    { pos: 0.15, dir: 1, speed: 0.017, locked: false },
-    { pos: 0.72, dir: -1, speed: 0.021, locked: false },
-    { pos: 0.38, dir: 1, speed: 0.025, locked: false },
+    { pos: 0.15, dir: 1, speed: 0.018, locked: false },
+    { pos: 0.78, dir: -1, speed: 0.022, locked: false },
+    { pos: 0.34, dir: 1, speed: 0.026, locked: false },
+    { pos: 0.66, dir: -1, speed: 0.030, locked: false },
   ];
   let activeIdx = 0;
   let rafId = null;
 
   bodyEl.innerHTML = `
-    <p class="cmg-desc">Поймай золотую прорезь каждого из <strong>3 штифтов</strong> точно на красной линии сдвига и нажми <strong>«ЗАФИКСИРОВАТЬ»</strong>:</p>
-    <div class="cmg-lock-cylinder" id="cmg-lock-cylinder">
+    <p class="cmg-desc">Поймай золотую прорезь каждого из <strong>4 штифтов</strong> точно на красной линии сдвига и нажми <strong>«ЗАФИКСИРОВАТЬ»</strong>:</p>
+    <div class="cmg-lock-cylinder is-4pins" id="cmg-lock-cylinder">
       <div class="cmg-lock-shear-line" aria-hidden="true"><span>ЛИНИЯ СДВИГА</span></div>
       ${pins.map((_, i) => `
         <div class="cmg-lock-chamber ${i === 0 ? 'is-active' : ''}" data-pin="${i}">

@@ -31,6 +31,10 @@ class UlikaDnyaApp {
     this.currentMiniTab = 'safe';
     this.currentArchiveTab = 'campaign';
     this.closingSoonNotified = false;
+    // Счётчики скрытых пасхалок
+    this._nightToggleStreak = 0;
+    this._careerTitleTaps = 0;
+    this._soundToggleTaps = 0;
   }
 
   async init() {
@@ -269,6 +273,22 @@ class UlikaDnyaApp {
       if (!nextMuted) audio.playTypewriter();
       tma.haptic('select');
       this.state.saveProfile();
+
+      // Скрытая пасхалка #3: 6 переключений звука подряд -> скрытый радиоперехват!
+      this._soundToggleTaps += 1;
+      if (this._soundToggleTaps >= 6 && !(this.state.profile.secretsFound || []).includes('secret_ether_ghost')) {
+        this._soundToggleTaps = 0;
+        this.ui.closeSettingsModal();
+        this._triggerSecretEasterEgg({
+          id: 'secret_ether_ghost',
+          medalId: 'secret_ether_ghost',
+          title: 'ПРИЗРАК ЭФИРА',
+          gameType: 'radio_tap',
+          xp: 150,
+          stars: 1.5,
+          tokens: 1,
+        });
+      }
     });
 
     this.ui.el.settingHaptics?.addEventListener('click', () => {
@@ -399,6 +419,25 @@ class UlikaDnyaApp {
       this.ui.showToast(`Ночная смена · Дело #${this.state.profile.nightCaseNumber}`);
     });
 
+    // Скрытая пасхалка #2: 7 нажатий подряд на заголовок звания в Удостоверении -> потайной замок Архива!
+    this.ui.el.careerTitle?.addEventListener('click', () => {
+      this._careerTitleTaps += 1;
+      tma.haptic('select');
+      if (this._careerTitleTaps >= 7 && !(this.state.profile.secretsFound || []).includes('secret_archive_shadow')) {
+        this._careerTitleTaps = 0;
+        this.ui.closeCareerModal();
+        this._triggerSecretEasterEgg({
+          id: 'secret_archive_shadow',
+          medalId: 'secret_archive_shadow',
+          title: 'ТАЙНИК КОМИССАРА',
+          gameType: 'lockpick_tumbler',
+          xp: 150,
+          stars: 1.5,
+          shields: 1,
+        });
+      }
+    });
+
     // Реферальная кнопка и секретная бонус-ссылка в Карьере
     this.ui.el.btnInviteFriend.addEventListener('click', () => this.handleInviteFriend());
     this.ui.el.btnShareBonusLink?.addEventListener('click', () => this.handleShareBonusLink());
@@ -427,6 +466,21 @@ class UlikaDnyaApp {
       } else {
         this.startCase(this.state.profile.nightCaseNumber, 'night');
         this.ui.showToast(`Ночная смена · Дело #${this.state.profile.nightCaseNumber}`);
+      }
+
+      // Скрытая пасхалка #1: 10 переключений Ночь ↔ Дело дня -> одноразовая секретная игра «ШИФР ПОЛНОЧИ»!
+      this._nightToggleStreak += 1;
+      if (this._nightToggleStreak >= 10 && !(this.state.profile.secretsFound || []).includes('secret_eclipse')) {
+        this._nightToggleStreak = 0;
+        this._triggerSecretEasterEgg({
+          id: 'secret_eclipse',
+          medalId: 'secret_eclipse',
+          title: 'ШИФР ПОЛНОЧИ',
+          gameType: 'wiretap_cipher',
+          xp: 200,
+          stars: 2.0,
+          tokens: 2,
+        });
       }
     });
     this.ui.el.btnShop.addEventListener('click', () => {
@@ -1038,7 +1092,6 @@ class UlikaDnyaApp {
     const done = new Set(this.state.profile.completedTasks || []);
       const tasks = [
       { id: 'task_tg_sub', title: 'Подписка на Telegram-канал', reward: 1.0, kind: 'tg' },
-      { id: 'task_tiktok', title: 'Переход в TikTok игры', reward: 0.5, kind: 'tiktok' },
       { id: 'task_3_cases', title: `Раскрыть 3 дела (${Math.min(3, this.state.profile.totalSolved || 0)}/3)`, reward: 1.5, kind: 'cases', ready: (this.state.profile.totalSolved || 0) >= 3 },
       { id: 'task_5_ads', title: `Посмотреть 3 рекламы (${Math.min(3, this.state.profile.adsWatchedTotal || 0)}/3)`, reward: 1.0, kind: 'ads', ready: (this.state.profile.adsWatchedTotal || 0) >= 3 },
     ];
@@ -1084,11 +1137,6 @@ class UlikaDnyaApp {
         this.ui.showToast(res?.error || 'Сначала подпишись на Telegram-канал игры, затем нажми снова');
         return;
       }
-    } else if (task.kind === 'tiktok') {
-      this.ui.showToast('Перейди по ссылке TikTok — проверка займёт 8 секунд...');
-      this.busy = true;
-      await new Promise((r) => setTimeout(r, 8000));
-      this.busy = false;
     }
 
     this.state.profile.completedTasks.push(task.id);
@@ -1100,6 +1148,50 @@ class UlikaDnyaApp {
     this.ui.showToast(`Задание выполнено! +${task.reward.toFixed(1)} ★`);
     this.ui.openCareerModal(this.state);
     this._renderCareerTasks();
+  }
+
+  _triggerSecretEasterEgg({ id, medalId, title, gameType, xp = 150, stars = 1.5, tokens = 0, shields = 0 }) {
+    if (this.busy) return;
+    if (!Array.isArray(this.state.profile.secretsFound)) this.state.profile.secretsFound = [];
+    if (this.state.profile.secretsFound.includes(id)) return;
+
+    audio.playInsightReady();
+    tma.haptic('impact');
+    this.ui.showToast(`СЕКРЕТ НАЙДЕН: «${title}»! Одноразовое испытание открыто!`);
+    this.busy = true;
+
+    setTimeout(() => {
+      launchCardMinigame({
+        card: { id: 'dossier', name: title, kind: 'item' },
+        isEvidence: true,
+        forceType: gameType,
+        standalone: true,
+        audio,
+        haptic: (k) => tma.haptic(k),
+        onWin: () => {
+          this.busy = false;
+          if (!this.state.profile.secretsFound.includes(id)) {
+            this.state.profile.secretsFound.push(id);
+          }
+          if (!this.state.profile.medals.includes(medalId)) {
+            this.state.profile.medals.push(medalId);
+          }
+          this.state.profile.xp += xp;
+          this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + stars).toFixed(2));
+          if (tokens) this.state.profile.insightTokens = (this.state.profile.insightTokens || 0) + tokens;
+          if (shields) this.state.profile.streakShields = (this.state.profile.streakShields || 0) + shields;
+          this.state.saveProfile();
+          this.syncFromServer();
+          this.ui.renderBottomBar(this.state);
+          this.canvas.burst(window.innerWidth / 2, window.innerHeight * 0.45, '#F7D47A', 42);
+          this.ui.showToast(`Тайное достижение открыто! +${stars} ★, +${xp} XP!`);
+        },
+        onLose: (reason) => {
+          this.busy = false;
+          this.ui.showToast(`${reason} Секрет снова затаился — попробуй найти его ещё раз!`);
+        },
+      });
+    }, 320);
   }
 
   async handleWithdrawGift() {

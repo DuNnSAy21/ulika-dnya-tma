@@ -552,7 +552,7 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '7.1',
+      version: '7.2',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       adsgramTaskBlockId: ADSGRAM_TASK_BLOCK_ID,
