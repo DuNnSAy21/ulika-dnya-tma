@@ -201,6 +201,7 @@ export class GameUI {
       settingHaptics: document.getElementById('setting-haptics'),
       settingParticles: document.getElementById('setting-particles'),
       settingNotify: document.getElementById('setting-notify'),
+      settingRefNotify: document.getElementById('setting-ref-notify'),
       settingHardcore: document.getElementById('setting-hardcore'),
       btnSettingsShop: document.getElementById('btn-settings-shop'),
       btnSettingsRestart: document.getElementById('btn-settings-restart'),
@@ -356,6 +357,7 @@ export class GameUI {
     this._setSwitchState(this.el.settingHaptics, state.profile.hapticsEnabled !== false);
     this._setSwitchState(this.el.settingParticles, state.profile.particlesEnabled !== false);
     this._setSwitchState(this.el.settingNotify, Boolean(state.profile.notificationsEnabled));
+    this._setSwitchState(this.el.settingRefNotify, state.profile.refNotificationsEnabled !== false);
     this._setSwitchState(this.el.settingHardcore, state.difficulty === 'hard');
   }
 

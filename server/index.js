@@ -369,7 +369,7 @@ function processReferral(userId, userName, referrerId) {
     db.players[referrerId] = refPlayer;
     saveDb();
 
-    if (BOT_TOKEN && /^\d+$/.test(referrerId)) {
+    if (BOT_TOKEN && /^\d+$/.test(referrerId) && refPlayer.refNotificationsEnabled !== false) {
       tgApi('sendMessage', {
         chat_id: referrerId,
         text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${cleanName}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
@@ -414,6 +414,75 @@ async function pollBotUpdates() {
             at: new Date().toISOString(),
           });
           saveDb();
+        }
+
+        // === АДМИН-ПАНЕЛЬ В БОТЕ (доступна строго только ADMIN_CHAT_ID!) ===
+        if (ADMIN_CHAT_ID && String(upd.message?.from?.id) === ADMIN_CHAT_ID && upd.message?.text) {
+          const txt = upd.message.text.trim();
+          if (txt === '/stats') {
+            const all = Object.values(db.players);
+            const active24h = all.filter((p) => (Date.now() - (p.lastSeenAt || 0)) <= 86400_000).length;
+            const totalAds = all.reduce((s, p) => s + (p.adsWatchedTotal || 0), 0);
+            const qualRefs = Object.values(db.referredUsers || {}).filter((r) => r.qualified).length;
+            const pendingWd = (db.withdrawals || []).filter((w) => w.status === 'pending').length;
+            await tgApi('sendMessage', {
+              chat_id: ADMIN_CHAT_ID,
+              text: `<b>СВОДКА «УЛИКА ДНЯ»</b>\n\nВсего игроков: <b>${all.length}</b>\nОнлайн за 24ч: <b>${active24h}</b>\nВсего реклам: <b>${totalAds}</b>\nАктивных рефералов: <b>${qualRefs}</b>\nЗаявок на вывод: <b>${pendingWd}</b>\n\nКоманды:\n<code>/broadcast текст</code> — рассылка\n<code>/give ID звёзды</code> — выдать бонус\n<code>/suspect ID</code> — проверка игрока\n<code>/clear ID</code> — снять проверку`,
+              parse_mode: 'HTML',
+            });
+            continue;
+          }
+          if (txt.startsWith('/broadcast ')) {
+            const msgText = txt.slice('/broadcast '.length).trim();
+            const subs = Object.values(db.players).filter((p) => p.notificationsEnabled !== false && /^\d+$/.test(String(p.userId)));
+            let sent = 0;
+            for (const p of subs) {
+              const r = await tgApi('sendMessage', { chat_id: p.userId, text: msgText, parse_mode: 'HTML' });
+              if (r?.ok) sent += 1;
+            }
+            await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Рассылка завершена: доставлено <b>${sent} / ${subs.length}</b>.`, parse_mode: 'HTML' });
+            continue;
+          }
+          if (txt.startsWith('/give ')) {
+            const [, targetId, amountStr] = txt.split(/\s+/);
+            const amt = Number(amountStr);
+            if (targetId && db.players[targetId] && Number.isFinite(amt) && amt > 0) {
+              db.players[targetId].pendingStarsReward = Number(((db.players[targetId].pendingStarsReward || 0) + amt).toFixed(2));
+              saveDb();
+              await tgApi('sendMessage', {
+                chat_id: targetId,
+                text: `<b>СПЕЦ-ПРЕМИЯ ОТ КОМИССАРА!</b>\n\nТебе начислен персональный бонус: <b>+${amt} ★</b>. Зайди в игру, чтобы забрать его в «Удостоверении»!`,
+                parse_mode: 'HTML',
+              });
+              await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Выдано +${amt} ★ игроку ${targetId}.` });
+            } else {
+              await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: 'Формат: /give <userId> <сумма>' });
+            }
+            continue;
+          }
+          if (txt.startsWith('/suspect ')) {
+            const targetId = txt.split(/\s+/)[1];
+            const pl = db.players[targetId];
+            if (pl) {
+              pl.flaggedForReview = true;
+              saveDb();
+              await tgApi('sendMessage', {
+                chat_id: ADMIN_CHAT_ID,
+                text: `<b>ИГРОК ПОСТАВЛЕН НА ПРОВЕРКУ</b>\nID: <code>${targetId}</code> (${pl.name})\nБаланс: ${pl.starsBalance || 0} ★ | Дел: ${pl.totalSolved || 0} | Реклам: ${pl.adsWatchedTotal || 0} | Рефералов: ${(pl.referrals || []).length}\nВывод заблокирован до команды <code>/clear ${targetId}</code>.`,
+                parse_mode: 'HTML',
+              });
+            }
+            continue;
+          }
+          if (txt.startsWith('/clear ')) {
+            const targetId = txt.split(/\s+/)[1];
+            if (db.players[targetId]) {
+              db.players[targetId].flaggedForReview = false;
+              saveDb();
+              await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Проверка с игрока ${targetId} снята — вывод снова доступен.` });
+            }
+            continue;
+          }
         }
 
         if (upd.message?.text?.startsWith('/testnotify')) {
@@ -552,7 +621,7 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '7.2',
+      version: '7.3',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       adsgramTaskBlockId: ADSGRAM_TASK_BLOCK_ID,
@@ -646,7 +715,7 @@ const server = http.createServer(async (req, res) => {
       const inviter = db.players[myRefRec.referrerId];
       if (inviter) {
         inviter.pendingStarsReward = Number(((inviter.pendingStarsReward || 0) + REF_QUALIFY_STARS).toFixed(2));
-        if (BOT_TOKEN && /^\d+$/.test(myRefRec.referrerId)) {
+        if (BOT_TOKEN && /^\d+$/.test(myRefRec.referrerId) && inviter.refNotificationsEnabled !== false) {
           tgApi('sendMessage', {
             chat_id: myRefRec.referrerId,
             text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${prev.name}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} реклам.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 25% от его дальнейшей рекламной активности!`,
@@ -654,6 +723,14 @@ const server = http.createServer(async (req, res) => {
           });
         }
       }
+    }
+
+    // Постоянная фоновая перепроверка подписки на TG-канал (раз в 10 минут)
+    if (BOT_TOKEN && TG_CHANNEL_ID && /^\d+$/.test(userId) && Date.now() - (prev.lastTgCheckAt || 0) > 600_000) {
+      prev.lastTgCheckAt = Date.now();
+      const chk = await tgApi('getChatMember', { chat_id: TG_CHANNEL_ID, user_id: Number(userId) });
+      const st = chk?.result?.status || '';
+      prev.tgSubscribed = ['member', 'administrator', 'creator'].includes(st);
     }
 
     db.players[userId] = prev;
@@ -682,6 +759,8 @@ const server = http.createServer(async (req, res) => {
       referralDetails,
       pendingRefRewards: pendingRewards,
       pendingStarsReward: pendingStars,
+      tgSubscribed: prev.tgSubscribed !== false,
+      flaggedForReview: Boolean(prev.flaggedForReview),
       referredBy: (db.referredUsers && db.referredUsers[userId]?.referrerId) || prev.referredBy || null,
       sessions: prev.sessions || {},
       activeBonusLink: prev.activeBonusLink && prev.activeBonusLink.expiresAt > Date.now() ? prev.activeBonusLink : null,
@@ -720,6 +799,22 @@ const server = http.createServer(async (req, res) => {
     if (!player || Number(player.starsBalance || 0) < starsCost) {
       sendJson(res, 200, { ok: false, error: 'Недостаточно Звёзд на балансе' });
       return;
+    }
+    if (player.flaggedForReview) {
+      sendJson(res, 200, { ok: false, error: 'Аккаунт находится на дополнительной проверке безопасности' });
+      return;
+    }
+    // Постоянная проверка подписки на TG-канал перед выводом подарка!
+    if (BOT_TOKEN && TG_CHANNEL_ID && /^\d+$/.test(userId)) {
+      const chk = await tgApi('getChatMember', { chat_id: TG_CHANNEL_ID, user_id: Number(userId) });
+      const st = chk?.result?.status || '';
+      const subOk = ['member', 'administrator', 'creator'].includes(st);
+      player.tgSubscribed = subOk;
+      if (!subOk) {
+        saveDb();
+        sendJson(res, 200, { ok: false, error: 'Для вывода подарка нужно быть подписанным на Telegram-канал игры!' });
+        return;
+      }
     }
     const qualRefs = (player.referrals || []).filter((rid) => db.referredUsers?.[rid]?.qualified).length;
     if ((player.adsWatchedTotal || 0) < 5 && qualRefs < 2) {
@@ -974,14 +1069,19 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // API: Подписка на пуши
+  // API: Подписка на пуши (общие и отдельный мут реферальных уведомлений)
   if (url.pathname === '/api/notifications' && req.method === 'POST') {
     const body = await readBody(req);
     const userId = String(body.userId || '');
     if (userId) {
+      const prev = db.players[userId] || { userId, name: 'Детектив', rating: 0, xp: 0 };
       db.players[userId] = {
-        ...(db.players[userId] || { userId, name: 'Детектив', rating: 0, xp: 0 }),
-        notificationsEnabled: Boolean(body.enabled),
+        ...prev,
+        notificationsEnabled: body.enabled !== undefined ? Boolean(body.enabled) : prev.notificationsEnabled !== false,
+        refNotificationsEnabled:
+          body.refNotificationsEnabled !== undefined
+            ? Boolean(body.refNotificationsEnabled)
+            : prev.refNotificationsEnabled !== false,
       };
       saveDb();
     }

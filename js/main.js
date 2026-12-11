@@ -123,9 +123,11 @@ class UlikaDnyaApp {
       this.state.profile.starsBalance = Number(
         ((this.state.profile.starsBalance || 0) + Number(syncRes.pendingStarsReward)).toFixed(2)
       );
-      setTimeout(() => {
-        this.ui.showToast(`Доход с агентурной сети: +${Number(syncRes.pendingStarsReward).toFixed(2)} ★!`);
-      }, 900);
+      if (this.state.profile.refNotificationsEnabled !== false) {
+        setTimeout(() => {
+          this.ui.showToast(`Начислено +${Number(syncRes.pendingStarsReward).toFixed(2)} ★ (бонус / агентурная сеть)!`);
+        }, 900);
+      }
     }
     if (syncRes.referredBy && !this.state.profile.referredBy) {
       this.state.profile.referredBy = syncRes.referredBy;
@@ -144,9 +146,11 @@ class UlikaDnyaApp {
       this.state.profile.xp += 150 * k;
       this.state.profile.streakShields += k;
       this.state.profile.insightTokens += 2 * k;
-      setTimeout(() => {
-        this.ui.showToast(`Прибыло напарников: +${k}! Награда: +${150 * k} XP, +${k} Щит, +${2 * k} Интуиции`);
-      }, 600);
+      if (this.state.profile.refNotificationsEnabled !== false) {
+        setTimeout(() => {
+          this.ui.showToast(`Прибыло напарников: +${k}! Награда: +${150 * k} XP, +${k} Щит, +${2 * k} Интуиции`);
+        }, 600);
+      }
     }
     await this.state.saveProfile();
     this.ui.renderBottomBar(this.state);
@@ -317,10 +321,23 @@ class UlikaDnyaApp {
       const nextVal = !this.state.profile.notificationsEnabled;
       this.state.profile.notificationsEnabled = nextVal;
       await this.state.saveProfile();
-      await social.setNotifications(nextVal);
+      await social.setNotifications(nextVal, this.state.profile.refNotificationsEnabled !== false);
       this.ui.syncSettingsModal(this.state);
       this.ui.showToast(
         nextVal ? 'Уведомления о новом деле дня включены' : 'Уведомления о новом деле отключены'
+      );
+    });
+
+    this.ui.el.settingRefNotify?.addEventListener('click', async () => {
+      audio.playTypewriter();
+      tma.haptic('select');
+      const nextVal = this.state.profile.refNotificationsEnabled === false;
+      this.state.profile.refNotificationsEnabled = nextVal;
+      await this.state.saveProfile();
+      await social.setNotifications(Boolean(this.state.profile.notificationsEnabled), nextVal);
+      this.ui.syncSettingsModal(this.state);
+      this.ui.showToast(
+        nextVal ? 'Уведомления о рефералах включены' : 'Полный мут уведомлений о рефералах включён'
       );
     });
 
@@ -873,6 +890,34 @@ class UlikaDnyaApp {
       this.state.recordVictory();
       this.state.selectedCell = null;
       this.state.statusMessage = null;
+
+      // Поведенческие скрытые достижения при победе!
+      const hourNow = new Date().getHours();
+      const secrets = this.state.profile.secretsFound || [];
+      if (hourNow >= 0 && hourNow < 4 && !secrets.includes('secret_night_owl')) {
+        secrets.push('secret_night_owl');
+        this.state.profile.secretsFound = secrets;
+        if (!this.state.profile.medals.includes('secret_night_owl')) this.state.profile.medals.push('secret_night_owl');
+        this.state.profile.xp += 150;
+        this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + 1.5).toFixed(2));
+        this.state.saveProfile();
+        setTimeout(() => this.ui.showToast('Тайное достижение «Ночная сова»! +1.5 ★, +150 XP'), 1500);
+      }
+      if (
+        this.state.difficulty === 'hard' &&
+        this.state.elapsedSec <= 60 &&
+        this.state.mistakes === 0 &&
+        this.state.adHintsUsed === 0 &&
+        !secrets.includes('secret_precision_60')
+      ) {
+        secrets.push('secret_precision_60');
+        this.state.profile.secretsFound = secrets;
+        if (!this.state.profile.medals.includes('secret_precision_60')) this.state.profile.medals.push('secret_precision_60');
+        this.state.profile.xp += 250;
+        this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + 2.5).toFixed(2));
+        this.state.saveProfile();
+        setTimeout(() => this.ui.showToast('Тайное достижение «Холодный расчёт»! +2.5 ★, +250 XP'), 2100);
+      }
 
       // Отправляем результат на сервер для таблицы лидеров и проверяем бонус-розыгрыш (10+ дней!)
       social.submitScore(this.state);
@@ -1439,6 +1484,24 @@ class UlikaDnyaApp {
   }
 
   handleSafeSubmit() {
+    // Скрытая детективная пасхалка #6: код «1928» (год событий игры на всех фото!) открывает двойное дно сейфа!
+    if (
+      this.safeGame.dial.join('') === '1928' &&
+      !(this.state.profile.secretsFound || []).includes('secret_safe_1928')
+    ) {
+      this.ui.closeSafeModal();
+      this._triggerSecretEasterEgg({
+        id: 'secret_safe_1928',
+        medalId: 'secret_safe_1928',
+        title: 'СЕКРЕТ 1928 ГОДА',
+        gameType: 'chemical_lab',
+        xp: 200,
+        stars: 2.0,
+        shields: 1,
+      });
+      return;
+    }
+
     const res = this.safeGame.submitGuess();
     if (!res) return;
     if (res.error) {

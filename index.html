@@ -16,7 +16,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <!-- Профессиональный экран загрузки дела (убирает резкое появление интерфейса) -->
@@ -556,6 +556,19 @@
 
       <div class="setting-row">
         <div class="setting-row-left">
+          <span class="setting-icon" data-icon="users"></span>
+          <div class="setting-copy">
+            <strong class="setting-name">Уведомления о рефералах</strong>
+            <span class="setting-sub">Выключи для полного мута сообщений о друзьях</span>
+          </div>
+        </div>
+        <button id="setting-ref-notify" type="button" class="brass-switch is-on" role="switch" aria-checked="true" aria-label="Уведомления о рефералах">
+          <span class="brass-switch-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-left">
           <span class="setting-icon is-danger" data-icon="flame"></span>
           <div class="setting-copy">
             <strong class="setting-name">Секретный протокол</strong>
@@ -696,6 +709,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/main.js?v=9"></script>
+  <script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

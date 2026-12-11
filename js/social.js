@@ -265,7 +265,7 @@ class SocialService {
   /**
    * Подписка/отписка от уведомлений в Telegram-боте
    */
-  async setNotifications(enabled) {
+  async setNotifications(enabled, refNotificationsEnabled = null) {
     const user = tma.getUser();
     try {
       const resp = await fetch(`${tma.apiBase}/api/notifications`, {
@@ -275,6 +275,7 @@ class SocialService {
           initData: tma.getInitData(),
           userId: user.id,
           enabled: Boolean(enabled),
+          ...(refNotificationsEnabled !== null ? { refNotificationsEnabled: Boolean(refNotificationsEnabled) } : {}),
         }),
       });
       if (resp.ok) return await resp.json();

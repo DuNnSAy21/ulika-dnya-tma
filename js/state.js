@@ -41,6 +41,9 @@ export const MEDALS_CATALOG = [
   { id: 'secret_eclipse', title: 'Хранитель затмения', desc: 'Нашёл тайный переход между Днём и Ночью', secret: true },
   { id: 'secret_archive_shadow', title: 'Тень Архива', desc: 'Вскрыл потайной замок в Удостоверении сыщика', secret: true },
   { id: 'secret_ether_ghost', title: 'Призрак эфира', desc: 'Перехватил скрытую волну через пульт звука', secret: true },
+  { id: 'secret_night_owl', title: 'Ночная сова', desc: 'Раскрыл дело глухой ночью (с 00:00 до 04:00)', secret: true },
+  { id: 'secret_precision_60', title: 'Холодный расчёт', desc: 'Хардкор быстрее 60 сек без ошибок и подсказок', secret: true },
+  { id: 'secret_safe_1928', title: 'Архивист 1928', desc: 'Нашёл тайный год «1928» на кодовом замке сейфа', secret: true },
 ];
 
 export const THEMES_CATALOG = [
@@ -202,6 +205,7 @@ export function createInitialProfile() {
     crosswordSolvedCase: 0,
     crosswordTotal: 0,
     notificationsEnabled: true,
+    refNotificationsEnabled: true, // Отдельный тумблер полного мута уведомлений о рефералах
     muted: false,
     hapticsEnabled: true,
     particlesEnabled: true,
