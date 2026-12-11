@@ -70,12 +70,13 @@ class TelegramBridge {
     let localId = null;
     try {
       localId = localStorage.getItem(STORAGE_PREFIX + 'local_uid');
-      if (!localId) {
-        localId = String(100000 + Math.floor(Math.random() * 899999));
+      // Браузерный тестовый профиль всегда с префиксом local_, чтобы не пересекаться с настоящими Telegram-ID
+      if (!localId || /^\d+$/.test(localId)) {
+        localId = 'local_' + String(100000 + Math.floor(Math.random() * 899999));
         localStorage.setItem(STORAGE_PREFIX + 'local_uid', localId);
       }
     } catch {
-      localId = '777001';
+      localId = 'local_777001';
     }
 
     return {

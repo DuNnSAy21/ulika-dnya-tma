@@ -1235,6 +1235,10 @@ class UlikaDnyaApp {
           this.busy = false;
           this.ui.showToast(`${reason} Секрет снова затаился — попробуй найти его ещё раз!`);
         },
+        onClose: () => {
+          this.busy = false;
+          this.ui.showToast('Секрет снова затаился — его можно найти ещё раз.');
+        },
       });
     }, 320);
   }

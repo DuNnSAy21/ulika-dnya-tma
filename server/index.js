@@ -1,4 +1,4 @@
-// server/index.js
+﻿// server/index.js
 // Единый сервер + Telegram-бот для «УЛИКА ДНЯ» (Node.js 18+, без внешних npm-зависимостей).
 // Функции:
 // 1. Раздача статики Mini App
@@ -40,6 +40,15 @@ const TIKTOK_URL = (process.env.TIKTOK_URL || '').trim();
 const ADMIN_CHAT_ID = (process.env.ADMIN_CHAT_ID || '').trim();
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+
+// Секрет для серверного подтверждения просмотров рекламы (Adsgram → Reward URL: https://<домен>/api/adsgram/reward?userid=[userId]&key=<секрет>)
+const ADSGRAM_REWARD_SECRET = (process.env.ADSGRAM_REWARD_SECRET || '').trim();
+
+// Античит: суточные лимиты прироста (сбрасываются в 00:00 МСК вместе с делом дня)
+const DAILY_STARS_CAP = 12;
+const DAILY_ADS_CAP = 30;
+const DAILY_RATING_CAP = 4000;
+const MAX_CASE_RATING = 800;
 
 const REF_REQ_CASES = 3;
 const REF_REQ_ADS = 2;
@@ -183,7 +192,11 @@ function verifyInitData(initData) {
       .join('\n');
     const secretKey = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
     const expectedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
-    if (expectedHash !== hash) return null;
+    if (expectedHash.length !== hash.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(expectedHash), Buffer.from(hash))) return null;
+    // Подпись старше 7 дней не принимаем (защита от повторного использования утёкшего initData)
+    const authDate = Number(params.get('auth_date') || 0);
+    if (!authDate || Date.now() / 1000 - authDate > 7 * 86400) return null;
     const userJson = params.get('user');
     return userJson ? JSON.parse(userJson) : null;
   } catch {
@@ -191,19 +204,67 @@ function verifyInitData(initData) {
   }
 }
 
+// Определяем ID игрока. В проде (есть BOT_TOKEN) настоящие числовые Telegram-ID принимаются
+// ТОЛЬКО с валидной подписью initData — подделать чужой ID через body.userId больше нельзя.
+// Браузерные тестовые профили (local_xxxx) работают, но без вывода и без таблицы лидеров.
+function resolveUserId(body) {
+  const verifiedUser = verifyInitData(body?.initData);
+  if (verifiedUser?.id) return { userId: String(verifiedUser.id), verifiedUser };
+  const raw = String(body?.userId || '').trim().slice(0, 64);
+  if (BOT_TOKEN && /^\d+$/.test(raw)) return { userId: '', verifiedUser: null };
+  return { userId: raw, verifiedUser: null };
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Суточные счётчики античита
+function touchDailyCaps(p) {
+  const day = getTodayCaseNumber();
+  if (p.capDay !== day) {
+    p.capDay = day;
+    p.starsGainedToday = 0;
+    p.adsToday = 0;
+    p.ratingGainedToday = 0;
+  }
+}
+
+function applyRatingCapped(p, requested) {
+  const req = Number(requested);
+  const cur = Number(p.rating || 0);
+  if (!Number.isFinite(req) || req <= cur) return;
+  touchDailyCaps(p);
+  const room = Math.max(0, DAILY_RATING_CAP - (p.ratingGainedToday || 0));
+  const gain = Math.min(req - cur, room);
+  p.rating = cur + gain;
+  p.ratingGainedToday = (p.ratingGainedToday || 0) + gain;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function tgApi(method, payload) {
   if (!BOT_TOKEN) return null;
-  const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = await resp.json();
-  if (!data.ok) {
-    console.warn(`[TG API] ${method} error:`, data.description);
+  // Сетевые сбои Telegram не должны ронять сервер (необработанный reject в Node = падение процесса)
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(method === 'getUpdates' ? 35_000 : 15_000),
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      console.warn(`[TG API] ${method} error:`, data.description);
+    }
+    return data;
+  } catch (err) {
+    console.warn(`[TG API] ${method} network error:`, err?.message || err);
+    return null;
   }
-  return data;
 }
+
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
 // 1) Депеша: вышло новое Дело дня #N (в 00:00)
 async function broadcastNewDailyCase(caseNumber) {
@@ -318,6 +379,10 @@ function processReferral(userId, userName, referrerId) {
   if (db.referredUsers[userId] || db.players[userId]?.referredBy) {
     return { ok: true, verified: false, reason: 'already_referred_forever' };
   }
+  // Антифрод: уже играющего человека (раскрыл хотя бы 1 дело) нельзя «записать» к себе задним числом
+  if ((db.players[userId]?.totalSolved || 0) > 0 || (db.players[userId]?.daysSolved || 0) > 0) {
+    return { ok: true, verified: false, reason: 'existing_player' };
+  }
 
   const cleanName = String(userName || 'Детектив').slice(0, 32);
   const newcomer = db.players[userId] || {
@@ -372,7 +437,7 @@ function processReferral(userId, userName, referrerId) {
     if (BOT_TOKEN && /^\d+$/.test(referrerId) && refPlayer.refNotificationsEnabled !== false) {
       tgApi('sendMessage', {
         chat_id: referrerId,
-        text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${cleanName}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
+        text: `<b>НОВЫЙ НАПАРНИК В АГЕНТУРНОЙ СЕТИ</b>\n\n<b>${escapeHtml(cleanName)}</b> прибыл по твоей реферальной ссылке!\nНаграда зачислена в твоё удостоверение: <b>+150 XP, +1 Щит серии и +2 Жетона Интуиции</b> (всего друзей: ${refPlayer.referrals.length}).`,
         parse_mode: 'HTML',
       });
     }
@@ -434,13 +499,23 @@ async function pollBotUpdates() {
           }
           if (txt.startsWith('/broadcast ')) {
             const msgText = txt.slice('/broadcast '.length).trim();
-            const subs = Object.values(db.players).filter((p) => p.notificationsEnabled !== false && /^\d+$/.test(String(p.userId)));
-            let sent = 0;
-            for (const p of subs) {
-              const r = await tgApi('sendMessage', { chat_id: p.userId, text: msgText, parse_mode: 'HTML' });
-              if (r?.ok) sent += 1;
-            }
-            await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Рассылка завершена: доставлено <b>${sent} / ${subs.length}</b>.`, parse_mode: 'HTML' });
+            const subs = Object.values(db.players).filter((p) => p.notificationsEnabled !== false && !p.botBlocked && /^\d+$/.test(String(p.userId)));
+            await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Рассылка запущена: ${subs.length} получателей (~${Math.ceil(subs.length / 20)} сек).` });
+            // В фоне и с лимитом ~20 сообщений/сек, чтобы не ловить флуд-бан Telegram и не блокировать бота
+            (async () => {
+              let sent = 0;
+              for (const p of subs) {
+                try {
+                  const r = await tgApi('sendMessage', { chat_id: p.userId, text: msgText, parse_mode: 'HTML' });
+                  if (r?.ok) sent += 1;
+                  else if (r?.error_code === 403) p.botBlocked = true;
+                  else if (r?.error_code === 429) await sleep(((r.parameters?.retry_after || 3) + 1) * 1000);
+                } catch {}
+                await sleep(50);
+              }
+              saveDb();
+              await tgApi('sendMessage', { chat_id: ADMIN_CHAT_ID, text: `Рассылка завершена: доставлено <b>${sent} / ${subs.length}</b>.`, parse_mode: 'HTML' });
+            })();
             continue;
           }
           if (txt.startsWith('/give ')) {
@@ -468,7 +543,7 @@ async function pollBotUpdates() {
               saveDb();
               await tgApi('sendMessage', {
                 chat_id: ADMIN_CHAT_ID,
-                text: `<b>ИГРОК ПОСТАВЛЕН НА ПРОВЕРКУ</b>\nID: <code>${targetId}</code> (${pl.name})\nБаланс: ${pl.starsBalance || 0} ★ | Дел: ${pl.totalSolved || 0} | Реклам: ${pl.adsWatchedTotal || 0} | Рефералов: ${(pl.referrals || []).length}\nВывод заблокирован до команды <code>/clear ${targetId}</code>.`,
+                text: `<b>ИГРОК ПОСТАВЛЕН НА ПРОВЕРКУ</b>\nID: <code>${targetId}</code> (${escapeHtml(pl.name)})\nБаланс: ${pl.starsBalance || 0} ★ | Дел: ${pl.totalSolved || 0} | Реклам: ${pl.adsWatchedTotal || 0} (подтв.: ${pl.adsVerified || 0}) | Рефералов: ${(pl.referrals || []).length}\nВывод заблокирован до команды <code>/clear ${targetId}</code>.`,
                 parse_mode: 'HTML',
               });
             }
@@ -621,7 +696,7 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '7.3',
+      version: '7.4',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
       adsgramTaskBlockId: ADSGRAM_TASK_BLOCK_ID,
@@ -640,8 +715,7 @@ const server = http.createServer(async (req, res) => {
   // API: Синхронизация профиля (рефералы, награды, lastSeenAt)
   if (url.pathname === '/api/profile/sync' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     if (!userId) {
       sendJson(res, 400, { error: 'userId required' });
       return;
@@ -666,21 +740,29 @@ const server = http.createServer(async (req, res) => {
     const pendingStars = Number(prev.pendingStarsReward || 0);
     prev.pendingRefRewards = 0;
     prev.pendingStarsReward = 0;
+    // Бонусы от сервера (рефералы, /give) сразу зачисляем на серверный баланс, чтобы суточный лимит их не «съедал»
+    if (pendingStars > 0) prev.starsBalance = Number((Number(prev.starsBalance || 0) + pendingStars).toFixed(2));
+    if (verifiedUser?.id) prev.verified = true;
+    touchDailyCaps(prev);
     prev.lastSeenAt = Date.now();
     if (body.name) prev.name = String(verifiedUser?.first_name || body.name).slice(0, 32);
-    if (body.frame) prev.frame = body.frame;
-    if (body.xp != null) prev.xp = Math.max(prev.xp || 0, Number(body.xp));
-    if (body.rating != null) prev.rating = Math.max(prev.rating || 0, Number(body.rating));
-    if (body.streak != null) prev.streak = Number(body.streak);
-    if (body.daysSolved != null) prev.daysSolved = Math.max(prev.daysSolved || 0, Number(body.daysSolved));
-    if (body.totalSolved != null) prev.totalSolved = Math.max(prev.totalSolved || 0, Number(body.totalSolved));
+    if (body.frame) prev.frame = String(body.frame).slice(0, 40);
+    if (body.xp != null && Number.isFinite(Number(body.xp))) prev.xp = Math.max(prev.xp || 0, Math.min(Number(body.xp), (prev.xp || 0) + 20000));
+    if (body.rating != null) applyRatingCapped(prev, body.rating);
+    if (body.streak != null && Number.isFinite(Number(body.streak))) prev.streak = Math.max(0, Math.min(Number(body.streak), (prev.streak || 0) + 1, 100000));
+    if (body.daysSolved != null && Number.isFinite(Number(body.daysSolved))) prev.daysSolved = Math.max(prev.daysSolved || 0, Math.min(Number(body.daysSolved), getTodayCaseNumber()));
+    if (body.totalSolved != null && Number.isFinite(Number(body.totalSolved))) prev.totalSolved = Math.max(prev.totalSolved || 0, Math.min(Number(body.totalSolved), (prev.totalSolved || 0) + 30));
     if (body.adsWatchedTotal != null) {
       const prevAds = prev.adsWatchedTotal || 0;
-      // Античит: запрещаем накручивать больше +3 реклам за один sync-запрос
+      // Античит: не больше +3 реклам за один sync и не больше DAILY_ADS_CAP за сутки
       const rawNextAds = Number(body.adsWatchedTotal);
-      const nextAds = Number.isFinite(rawNextAds) ? Math.min(prevAds + 3, Math.max(prevAds, Math.floor(rawNextAds))) : prevAds;
+      const adsRoom = Math.max(0, DAILY_ADS_CAP - (prev.adsToday || 0));
+      const nextAds = Number.isFinite(rawNextAds)
+        ? Math.min(prevAds + Math.min(3, adsRoom), Math.max(prevAds, Math.floor(rawNextAds)))
+        : prevAds;
       const deltaAds = nextAds - prevAds;
       prev.adsWatchedTotal = nextAds;
+      prev.adsToday = (prev.adsToday || 0) + deltaAds;
 
       // Если игрок — квалифицированный реферал и посмотрел рекламу, его пригласивший получает 25% доли (~0.04 ★ за рекламу)
       const refRec = db.referredUsers?.[userId];
@@ -693,22 +775,27 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (body.starsBalance != null) {
-      // Античит: не даём подменить баланс в localStorage на +999 ★ за один запрос!
+      // Античит: не больше +4.5 ★ за один запрос и не больше DAILY_STARS_CAP за сутки (подмена localStorage бесполезна)
       const prevBal = Number(prev.starsBalance || 0);
-      const reqBal = Number(body.starsBalance);
-      if (Number.isFinite(reqBal) && reqBal >= 0) {
-        const capped = Math.min(reqBal, Number((prevBal + 4.5 + pendingStars).toFixed(2)));
-        prev.starsBalance = Number(Math.max(prevBal, capped).toFixed(2));
+      const reqBal = Number(body.starsBalance) + pendingStars; // клиент ещё не знает про только что выданные бонусы
+      if (Number.isFinite(reqBal) && reqBal > prevBal) {
+        const room = Math.max(0, DAILY_STARS_CAP - (prev.starsGainedToday || 0));
+        const gain = Math.min(reqBal - prevBal, 4.5, room);
+        prev.starsBalance = Number((prevBal + gain).toFixed(2));
+        prev.starsGainedToday = Number(((prev.starsGainedToday || 0) + gain).toFixed(2));
       }
     }
 
-    // Проверяем квалификацию игрока как реферала (антифрод: нужно 3 дела + 3 рекламы!)
+    // Если подключён Reward URL Adsgram — для квалификации и вывода считаем только подтверждённые сервером рекламы
+    const trustedAds = ADSGRAM_REWARD_SECRET ? prev.adsVerified || 0 : prev.adsWatchedTotal || 0;
+
+    // Проверяем квалификацию игрока как реферала (антифрод: нужно 3 дела + 2 рекламы!)
     const myRefRec = db.referredUsers?.[userId];
     if (
       myRefRec &&
       !myRefRec.qualified &&
       (prev.totalSolved || 0) >= REF_REQ_CASES &&
-      (prev.adsWatchedTotal || 0) >= REF_REQ_ADS
+      trustedAds >= REF_REQ_ADS
     ) {
       myRefRec.qualified = true;
       myRefRec.starsGenerated = Number(((myRefRec.starsGenerated || 0) + REF_QUALIFY_STARS).toFixed(2));
@@ -718,7 +805,7 @@ const server = http.createServer(async (req, res) => {
         if (BOT_TOKEN && /^\d+$/.test(myRefRec.referrerId) && inviter.refNotificationsEnabled !== false) {
           tgApi('sendMessage', {
             chat_id: myRefRec.referrerId,
-            text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${prev.name}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} реклам.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 25% от его дальнейшей рекламной активности!`,
+            text: `<b>НАПАРНИК ПРОШЁЛ КВАЛИФИКАЦИЮ!</b>\n\n<b>${escapeHtml(prev.name)}</b> раскрыл ${REF_REQ_CASES} дела и посмотрел ${REF_REQ_ADS} реклам.\nТебе начислено <b>+${REF_QUALIFY_STARS} ★</b> + 25% от его дальнейшей рекламной активности!`,
             parse_mode: 'HTML',
           });
         }
@@ -771,8 +858,7 @@ const server = http.createServer(async (req, res) => {
   // API: Проверка подписки на Telegram-канал (через Bot API getChatMember)
   if (url.pathname === '/api/task/check-tg' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     if (!BOT_TOKEN || !TG_CHANNEL_ID) {
       sendJson(res, 200, { ok: false, subscribed: false, error: 'Канал ещё не привязан в настройках сервера (TG_CHANNEL_ID)' });
       return;
@@ -787,8 +873,7 @@ const server = http.createServer(async (req, res) => {
   // API: Заявка на вывод Звёзд подарком Telegram (15 ★ / 25 ★ / 50 ★)
   if (url.pathname === '/api/withdraw/request' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     const starsCost = Number(body.stars || 0);
     const giftName = String(body.giftName || 'Подарок Telegram').slice(0, 48);
     if (!userId || ![15, 25, 50].includes(starsCost)) {
@@ -796,6 +881,10 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const player = db.players[userId];
+    if (BOT_TOKEN && !verifiedUser?.id) {
+      sendJson(res, 200, { ok: false, error: 'Вывод доступен только из Telegram' });
+      return;
+    }
     if (!player || Number(player.starsBalance || 0) < starsCost) {
       sendJson(res, 200, { ok: false, error: 'Недостаточно Звёзд на балансе' });
       return;
@@ -817,15 +906,16 @@ const server = http.createServer(async (req, res) => {
       }
     }
     const qualRefs = (player.referrals || []).filter((rid) => db.referredUsers?.[rid]?.qualified).length;
-    if ((player.adsWatchedTotal || 0) < 5 && qualRefs < 2) {
+    const wdAds = ADSGRAM_REWARD_SECRET ? player.adsVerified || 0 : player.adsWatchedTotal || 0;
+    if (wdAds < 5 && qualRefs < 2) {
       sendJson(res, 200, {
         ok: false,
-        error: `Для защиты от ботов перед первым выводом нужно посмотреть 5 реклам (сейчас ${player.adsWatchedTotal || 0}/5) или пригласить 2 активных друзей`,
+        error: `Для защиты от ботов перед первым выводом нужно посмотреть 5 реклам (сейчас ${wdAds}/5) или пригласить 2 активных друзей`,
       });
       return;
     }
     // Античит-проверка реалистичности баланса перед выводом
-    const maxPlausible = (player.totalSolved || 0) * 1.2 + (player.adsWatchedTotal || 0) * 0.6 + qualRefs * 5.0 + 7.0;
+    const maxPlausible = (player.totalSolved || 0) * 1.2 + wdAds * 0.6 + qualRefs * 5.0 + 7.0;
     if (Number(player.starsBalance || 0) > maxPlausible + 5) {
       sendJson(res, 200, { ok: false, error: 'Проверка безопасности: баланс не соответствует игровой активности' });
       return;
@@ -848,7 +938,7 @@ const server = http.createServer(async (req, res) => {
     if (BOT_TOKEN && ADMIN_CHAT_ID) {
       tgApi('sendMessage', {
         chat_id: ADMIN_CHAT_ID,
-        text: `<b>ЗАЯВКА НА ВЫВОД ПОДАРКОМ</b>\n\nИгрок: <b>${reqObj.name}</b> (@${reqObj.username || 'нет'}, ID: <code>${userId}</code>)\nПодарок: <b>${giftName} (${starsCost} ★)</b>\nДел: ${player.totalSolved || 0} | Реклам: ${player.adsWatchedTotal || 0} | Рефералов: ${(player.referrals || []).length}`,
+        text: `<b>ЗАЯВКА НА ВЫВОД ПОДАРКОМ</b>\n\nИгрок: <b>${escapeHtml(reqObj.name)}</b> (@${escapeHtml(reqObj.username || 'нет')}, ID: <code>${userId}</code>)\nПодарок: <b>${escapeHtml(giftName)} (${starsCost} ★)</b>\nДел: ${player.totalSolved || 0} | Реклам: ${player.adsWatchedTotal || 0} (подтв.: ${player.adsVerified || 0}) | Рефералов: ${(player.referrals || []).length}`,
         parse_mode: 'HTML',
       });
     }
@@ -859,8 +949,7 @@ const server = http.createServer(async (req, res) => {
   // API: Сохранение активной сессии на сервере (синхронизация карточек и таймера между ПК и телефоном!)
   if (url.pathname === '/api/session/save' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     const sessionKey = String(body.sessionKey || '');
     if (!userId || !sessionKey || !body.session) {
       sendJson(res, 400, { ok: false });
@@ -909,13 +998,26 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
     const tab = url.searchParams.get('tab') || 'alltime';
     const caseNumber = Number(url.searchParams.get('caseNumber') || getTodayCaseNumber());
-    const allPlayers = Object.values(db.players);
+    const allPlayers = Object.values(db.players).filter((p) => !BOT_TOKEN || p.verified);
+    // Отдаём только публичные поля (без балансов, сессий, рефералов и флагов проверки)
+    const pub = (p) => ({
+      userId: p.userId,
+      name: p.name || 'Детектив',
+      frame: p.frame || 'brass',
+      xp: p.xp || 0,
+      rating: p.rating || 0,
+      streak: p.streak || 0,
+      daysSolved: p.daysSolved || 0,
+      todayRating: p.todayRating || 0,
+      todayTimeSec: p.todayTimeSec,
+    });
 
     if (tab === 'daily') {
       const daily = allPlayers
         .filter((p) => p.todayCase === caseNumber && p.todayTimeSec != null)
         .sort((a, b) => (b.todayRating - a.todayRating) || (a.todayTimeSec - b.todayTimeSec))
-        .slice(0, 50);
+        .slice(0, 50)
+        .map(pub);
       sendJson(res, 200, { entries: daily });
       return;
     }
@@ -923,7 +1025,8 @@ const server = http.createServer(async (req, res) => {
     const sorted = allPlayers
       .filter((p) => (p.rating || 0) > 0)
       .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-      .slice(0, 50);
+      .slice(0, 50)
+      .map(pub);
     sendJson(res, 200, { entries: sorted });
     return;
   }
@@ -931,8 +1034,7 @@ const server = http.createServer(async (req, res) => {
   // API: Отправка результата дела
   if (url.pathname === '/api/score' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     if (!userId) {
       sendJson(res, 400, { error: 'userId required' });
       return;
@@ -940,32 +1042,36 @@ const server = http.createServer(async (req, res) => {
 
     const prev = db.players[userId] || { userId, notificationsEnabled: true, referrals: [], referralNames: [], pendingRefRewards: 0 };
     const today = getTodayCaseNumber();
+    const next = { ...prev };
+    applyRatingCapped(next, body.rating);
+    const reqTime = Number(body.todayTimeSec);
+    const validTime = body.todayTimeSec != null && Number.isFinite(reqTime) && reqTime >= 15;
+    const reqTodayRating = Math.min(MAX_CASE_RATING, Math.max(0, Number(body.todayRating) || 0));
     db.players[userId] = {
-      ...prev,
+      ...next,
       userId,
+      verified: prev.verified || Boolean(verifiedUser?.id),
       name: String(verifiedUser?.first_name || body.name || prev.name || 'Детектив').slice(0, 32),
-      username: verifiedUser?.username || body.username || prev.username || '',
-      frame: body.frame || prev.frame || 'brass',
-      xp: Math.max(prev.xp || 0, Number(body.xp || 0)),
-      rating: Math.max(prev.rating || 0, Number(body.rating || 0)),
-      streak: Number(body.streak ?? prev.streak ?? 0),
-      daysSolved: Math.max(prev.daysSolved || 0, Number(body.daysSolved || 0)),
-      todayCase: body.todayTimeSec != null ? today : prev.todayCase,
-      todayTimeSec: body.todayTimeSec != null ? Number(body.todayTimeSec) : prev.todayTimeSec,
-      todayRating: body.todayRating ? Number(body.todayRating) : prev.todayRating || 0,
+      username: String(verifiedUser?.username || body.username || prev.username || '').slice(0, 40),
+      frame: String(body.frame || prev.frame || 'brass').slice(0, 40),
+      xp: Math.max(prev.xp || 0, Math.min(Number(body.xp || 0) || 0, (prev.xp || 0) + 20000)),
+      streak: Math.max(0, Math.min(Number(body.streak ?? prev.streak ?? 0) || 0, (prev.streak || 0) + 1)),
+      daysSolved: Math.max(prev.daysSolved || 0, Math.min(Number(body.daysSolved || 0) || 0, today)),
+      todayCase: validTime ? today : prev.todayCase,
+      todayTimeSec: validTime ? reqTime : prev.todayTimeSec,
+      todayRating: validTime && reqTodayRating ? reqTodayRating : prev.todayRating || 0,
       lastSeenAt: Date.now(),
     };
     saveDb();
-    sendJson(res, 200, { ok: true, player: db.players[userId] });
+    const saved = db.players[userId];
+    sendJson(res, 200, { ok: true, player: { userId, name: saved.name, rating: saved.rating, todayRating: saved.todayRating, todayTimeSec: saved.todayTimeSec } });
     return;
   }
 
   // API: Регистрация и верификация реферала (1 раз на человека навсегда!)
   if (url.pathname === '/api/referral' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    // Если передан initData и задан BOT_TOKEN — берём проверенный ID из подписи, иначе fallback на userId
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     const userName = verifiedUser?.first_name || body.name || 'Детектив';
     const referrerId = String(body.referrerId || '').trim();
     const result = processReferral(userId, userName, referrerId);
@@ -976,8 +1082,7 @@ const server = http.createServer(async (req, res) => {
   // API: Розыгрыш ограниченной бонус-ссылки после 10+ пройденных дней (п. 16)
   if (url.pathname === '/api/bonus/roll' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     const daysSolved = Number(body.daysSolved || 0);
     if (!userId || daysSolved < 10) {
       sendJson(res, 200, { ok: true, granted: false });
@@ -1035,8 +1140,7 @@ const server = http.createServer(async (req, res) => {
   // API: Активация ограниченной бонус-ссылки
   if (url.pathname === '/api/bonus/claim' && req.method === 'POST') {
     const body = await readBody(req);
-    const verifiedUser = verifyInitData(body.initData);
-    const userId = String(verifiedUser?.id || body.userId || '');
+    const { userId, verifiedUser } = resolveUserId(body);
     const token = String(body.token || '').trim();
     const link = db.bonusLinks[token];
 
@@ -1069,10 +1173,32 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // API: Серверное подтверждение просмотра рекламы от Adsgram (Reward URL). Подделать с клиента нельзя — нужен секретный ключ.
+  if (url.pathname === '/api/adsgram/reward' && req.method === 'GET') {
+    const key = url.searchParams.get('key') || '';
+    const uid = String(url.searchParams.get('userid') || '').trim();
+    if (!ADSGRAM_REWARD_SECRET || key !== ADSGRAM_REWARD_SECRET || !/^\d+$/.test(uid)) {
+      sendJson(res, 403, { ok: false });
+      return;
+    }
+    const p = db.players[uid] || { userId: uid, name: 'Детектив', rating: 0, xp: 0, referrals: [], referralNames: [], pendingRefRewards: 0 };
+    touchDailyCaps(p);
+    p.adsVerifiedToday = p.adsVerifiedDay === p.capDay ? (p.adsVerifiedToday || 0) : 0;
+    p.adsVerifiedDay = p.capDay;
+    if (p.adsVerifiedToday < DAILY_ADS_CAP) {
+      p.adsVerified = (p.adsVerified || 0) + 1;
+      p.adsVerifiedToday += 1;
+    }
+    db.players[uid] = p;
+    saveDb();
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
   // API: Подписка на пуши (общие и отдельный мут реферальных уведомлений)
   if (url.pathname === '/api/notifications' && req.method === 'POST') {
     const body = await readBody(req);
-    const userId = String(body.userId || '');
+    const { userId } = resolveUserId(body);
     if (userId) {
       const prev = db.players[userId] || { userId, name: 'Детектив', rating: 0, xp: 0 };
       db.players[userId] = {

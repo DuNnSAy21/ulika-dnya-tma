@@ -96,6 +96,7 @@ export function launchCardMinigame({
   onUsePass,
   onWin,
   onLose,
+  onClose,
 }) {
   const type = forceType || pickCardMinigameType(card);
   const meta = META_BY_TYPE[type] || META_BY_TYPE.crime_scene;
@@ -268,7 +269,9 @@ export function launchCardMinigame({
     closeBtn.addEventListener('click', () => {
       if (finished) return;
       finished = true;
+      if (timerId) clearInterval(timerId);
       cleanup();
+      onClose?.(type);
     });
   }
 
