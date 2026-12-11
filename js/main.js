@@ -1014,6 +1014,25 @@ class UlikaDnyaApp {
   }
 
   _renderCareerTasks() {
+    const slotEl = document.getElementById('adsgram-task-slot');
+    if (slotEl && !slotEl.dataset.mounted && !tma.isMock && monetization.adsgramTaskBlockId) {
+      slotEl.dataset.mounted = '1';
+      slotEl.innerHTML = `<adsgram-task data-block-id="${monetization.adsgramTaskBlockId}" data-debug="false" class="adsgram-task-el"></adsgram-task>`;
+      const taskWidget = slotEl.querySelector('adsgram-task');
+      if (taskWidget) {
+        taskWidget.addEventListener('reward', async () => {
+          this.state.profile.starsBalance = Number(((this.state.profile.starsBalance || 0) + 0.5).toFixed(2));
+          this.state.profile.adsWatchedTotal = (this.state.profile.adsWatchedTotal || 0) + 1;
+          await this.state.saveProfile();
+          this.syncFromServer();
+          audio.playVictory();
+          tma.haptic('success');
+          this.ui.showToast('Партнёрское задание выполнено! +0.5 ★');
+          this.ui.openCareerModal(this.state);
+        });
+      }
+    }
+
     const listEl = this.ui.el.careerTasksList;
     if (!listEl) return;
     const done = new Set(this.state.profile.completedTasks || []);

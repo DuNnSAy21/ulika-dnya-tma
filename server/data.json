@@ -1,7 +1,9 @@
 {
   "players": {},
+  "referredUsers": {},
   "lastBroadcastCase": 1,
   "lastSoonAlertCase": 0,
   "payments": [],
+  "withdrawals": [],
   "bonusLinks": {}
 }

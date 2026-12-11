@@ -33,6 +33,7 @@ const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
 const BOT_USERNAME = (process.env.BOT_USERNAME || 'ulikadnya_bot').trim().replace(/^@/, '');
 const WEBAPP_URL = (process.env.WEBAPP_URL || `http://localhost:${PORT}`).trim();
 const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '64828').trim();
+const ADSGRAM_TASK_BLOCK_ID = (process.env.ADSGRAM_TASK_BLOCK_ID || 'task-64829').trim();
 const TG_CHANNEL_ID = (process.env.TG_CHANNEL_ID || '').trim(); // например @ulikadnya_news
 const TG_CHANNEL_URL = (process.env.TG_CHANNEL_URL || '').trim();
 const TIKTOK_URL = (process.env.TIKTOK_URL || '').trim();
@@ -551,9 +552,10 @@ const server = http.createServer(async (req, res) => {
   // API: Публичная конфигурация
   if (url.pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
-      version: '7.0',
+      version: '7.1',
       botUsername: BOT_USERNAME,
       adsgramBlockId: ADSGRAM_BLOCK_ID,
+      adsgramTaskBlockId: ADSGRAM_TASK_BLOCK_ID,
       starsReady: Boolean(BOT_TOKEN),
       todayCase: getTodayCaseNumber(),
       tgChannelUrl: TG_CHANNEL_URL,
@@ -605,7 +607,9 @@ const server = http.createServer(async (req, res) => {
     if (body.totalSolved != null) prev.totalSolved = Math.max(prev.totalSolved || 0, Number(body.totalSolved));
     if (body.adsWatchedTotal != null) {
       const prevAds = prev.adsWatchedTotal || 0;
-      const nextAds = Math.max(prevAds, Number(body.adsWatchedTotal));
+      // Античит: запрещаем накручивать больше +3 реклам за один sync-запрос
+      const rawNextAds = Number(body.adsWatchedTotal);
+      const nextAds = Number.isFinite(rawNextAds) ? Math.min(prevAds + 3, Math.max(prevAds, Math.floor(rawNextAds))) : prevAds;
       const deltaAds = nextAds - prevAds;
       prev.adsWatchedTotal = nextAds;
 
@@ -619,7 +623,15 @@ const server = http.createServer(async (req, res) => {
         );
       }
     }
-    if (body.starsBalance != null) prev.starsBalance = Number(body.starsBalance);
+    if (body.starsBalance != null) {
+      // Античит: не даём подменить баланс в localStorage на +999 ★ за один запрос!
+      const prevBal = Number(prev.starsBalance || 0);
+      const reqBal = Number(body.starsBalance);
+      if (Number.isFinite(reqBal) && reqBal >= 0) {
+        const capped = Math.min(reqBal, Number((prevBal + 4.5 + pendingStars).toFixed(2)));
+        prev.starsBalance = Number(Math.max(prevBal, capped).toFixed(2));
+      }
+    }
 
     // Проверяем квалификацию игрока как реферала (антифрод: нужно 3 дела + 3 рекламы!)
     const myRefRec = db.referredUsers?.[userId];
@@ -715,6 +727,12 @@ const server = http.createServer(async (req, res) => {
         ok: false,
         error: `Для защиты от ботов перед первым выводом нужно посмотреть 5 реклам (сейчас ${player.adsWatchedTotal || 0}/5) или пригласить 2 активных друзей`,
       });
+      return;
+    }
+    // Античит-проверка реалистичности баланса перед выводом
+    const maxPlausible = (player.totalSolved || 0) * 1.2 + (player.adsWatchedTotal || 0) * 0.6 + qualRefs * 5.0 + 7.0;
+    if (Number(player.starsBalance || 0) > maxPlausible + 5) {
+      sendJson(res, 200, { ok: false, error: 'Проверка безопасности: баланс не соответствует игровой активности' });
       return;
     }
     player.starsBalance = Number((player.starsBalance - starsCost).toFixed(2));

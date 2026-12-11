@@ -17,6 +17,7 @@ function isDevPreviewEnabled() {
 class MonetizationManager {
   constructor() {
     this.adsgramBlockId = DEFAULT_ADSGRAM_BLOCK_ID;
+    this.adsgramTaskBlockId = 'task-64829';
     this.adController = null;
     this.backendAvailable = false;
     this.starsReady = false;
@@ -31,6 +32,9 @@ class MonetizationManager {
       this.backendAvailable = true;
       this.starsReady = Boolean(cfg.starsReady);
       if (cfg.botUsername) tma.setBotUsername(cfg.botUsername);
+      if (cfg.adsgramTaskBlockId) {
+        this.adsgramTaskBlockId = cfg.adsgramTaskBlockId;
+      }
       if (cfg.adsgramBlockId && cfg.adsgramBlockId !== this.adsgramBlockId) {
         this.adsgramBlockId = cfg.adsgramBlockId;
         this.initAdsgram(this.adsgramBlockId);

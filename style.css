@@ -8143,3 +8143,16 @@ body.is-night-shift .btn-night.is-active {
   background: linear-gradient(90deg, #C89232, #49B882);
   border-radius: inherit;
 }
+
+
+/* --- Блок нативных заданий Adsgram Task (task-64829) --- */
+.adsgram-task-slot {
+  margin-bottom: 8px;
+}
+
+.adsgram-task-el {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+}

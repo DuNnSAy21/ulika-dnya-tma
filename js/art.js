@@ -161,6 +161,10 @@ const VALID_CHARACTER_IDS = new Set([
   'padlock', 'pen', 'knight', 'phone', 'perfume', 'scroll', 'typewriter', 'violin',
   'flask', 'mirror', 'lantern', 'rider', 'handcuffs', 'teacup', 'sextant', 'judge',
   'boxer', 'decanter', 'spyglass', 'cigarbox', 'locket', 'filmreel', 'scales', 'waxstamp',
+  // 16 новых студийных гравюр (всего 80 уникальных PNG-карточек!)
+  'notary', 'cryptographer', 'actress', 'smuggler', 'clockmaker', 'auctioneer',
+  'blueprint', 'telegram', 'briefcase', 'glove', 'lighthouse', 'express',
+  'vault', 'opera', 'pier', 'salon',
 ]);
 
 export function getUiIcon(name) {
