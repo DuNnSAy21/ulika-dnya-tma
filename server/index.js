@@ -1,4 +1,4 @@
-﻿// server/index.js
+// server/index.js
 // Единый сервер + Telegram-бот для «УЛИКА ДНЯ» (Node.js 18+, без внешних npm-зависимостей).
 // Функции:
 // 1. Раздача статики Mini App
